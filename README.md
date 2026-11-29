@@ -19,6 +19,7 @@ Code under MIT, method under CC BY 4.0, Korhogo material reserved (characters, n
   - FaunInvaders: the eighteen Masks march and drop bombs, each Mask in its own way.
   - [Kamera](https://mauktenieb.github.io/insertkoin/kamera/): the camera and sound recorder, with 1,998 looks from 2010s photo apps.
   - [Musik](https://mauktenieb.github.io/insertkoin/musik/): a sequencer of 15 to 21 steps, the Masks as figurines on a walnut bench, a turntable for sound and video.
+  - [Kabine](https://mauktenieb.github.io/kabine/) / [KorhoBot](https://mauktenieb.github.io/korhobot/) / [BotRhogo](https://mauktenieb.github.io/botrhogo/): a KorhoBot game; the Korhogo Fauna play it on the arcade cabinet of SkopoRhogo. You pilot a 55 m robot from its cab against giant monsters, inside a city.
   - [StudioRhogo](https://mauktenieb.github.io/studio/): a 32-track studio that syncs a film to the music.
 - [MiniTale](https://mauktenieb.github.io/3615/): the Minitel of the Korhogo Fauna: messages, Koins, Kurations, the Hall of Kave.
 
