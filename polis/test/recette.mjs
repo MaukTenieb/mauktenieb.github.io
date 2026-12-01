@@ -118,6 +118,24 @@ await cas("hiit", async (p, m) => {
   if (!/n1/.test(m.hier) || !/n0/.test(m.efface)) throw new Error("lien agenda ⇄ HIIT faux : " + m.hier + " / " + m.efface); if (!/fauna-/.test(m.ik)) throw new Error("figure Insert Koin absente");
 }, [200, 260]);
 
+// 4 bis. Inventaire (garde-robe, équipement) et bons plans
+await cas("inventaire", async (p, m) => {
+  await p.goto(SITE + "#inventaire"); await p.click('[data-m="hiver"]');
+  await p.click('[data-z="torse"]'); await p.click('[data-add="#2f6fb3"]'); await p.click('[data-add="#1b1b1b"]');
+  await p.locator('[data-z="jambes"] rect').first().click(); await p.click('[data-add="#1f3a5f"]');
+  m.pourcent = await p.textContent(".inv-pc"); m.zones = await p.getAttribute('[data-z="torse"]', "aria-label");
+  await p.click('[data-m="eq"]'); await p.click('[data-e="lit"]'); await p.click('[data-add="#f2f2f0"]'); m.equipement = await p.textContent(".inv-tot b");
+  m.debordement = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  if (m.pourcent.trim() !== "25%" || m.zones !== "Torse 2" || !/^4/.test(m.equipement) || m.debordement) throw new Error("inventaire faux : " + JSON.stringify(m));
+}, [390, 844], "dark");
+await cas("bons-plans", async (p, m) => {
+  await p.goto(SITE + "#bons"); await p.waitForSelector(".bp, #bp .vide:not(.pouls)", { timeout: 30000 });
+  m.offres = await p.locator(".bp").count(); m.premieres = (await p.locator(".bp").allTextContents()).slice(0, 5).map(s => s.replace(/\s+/g, " ").trim());
+  m.prix = await p.evaluate(() => [...document.querySelectorAll(".bp-p")].map(x => parseInt(x.textContent)));
+  m.maj = await p.textContent("#bp-maj");
+  if (!m.offres) throw new Error("zéro bon plan publié"); if (m.prix.some((x, i) => i && x < m.prix[i - 1])) throw new Error("classement par prix faux");
+}, [390, 844], "light");
+
 // 5. Planning : cinq vues
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
   await cas("planning", async (p, m) => {
