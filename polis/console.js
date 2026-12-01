@@ -172,16 +172,20 @@ async function chercher(plusTard) {
   const modes = [...document.querySelectorAll('#tr-modes [aria-pressed="true"]')].map(b => b.dataset.m);
   const t = plusTard || (quand === 'now' ? new Date() : new Date($('#tr-t').value));
   const q = new URLSearchParams({ fromPlace: d.lat + ',' + d.lon, toPlace: a.lat + ',' + a.lon, time: t.toISOString(), arriveBy: String(quand === 'arr' && !plusTard), language: 'fr', detailedTransfers: 'true', searchWindow: '3600', transitModes: modes.join(',') || 'TRANSIT' });
-  let r;
-  try { const x = await fetch('https://api.transitous.org/api/v6/plan?' + q); if (!x.ok) throw x.status; r = await x.json(); }
-  catch (e) { res.innerHTML = '<p class="vide">Calcul d\'itinéraire injoignable : nouvel essai dans un instant.</p>'; return; }
+  let r, err = '';
+  for (const essai of [q, (() => { const q2 = new URLSearchParams(q); q2.delete('transitModes'); q2.set('searchWindow', '1800'); return q2; })()]) {
+    try { const x = await fetch('https://api.transitous.org/api/v6/plan?' + essai); if (!x.ok) { err = x.status + ' ' + (await x.text()).slice(0, 160); continue; } r = await x.json(); break; } catch (e) { err = String(e); } }
+  if (!r) { res.innerHTML = `<p class="iti-err" data-err="${esc(err)}" aria-label="Calcul injoignable">${IC.horsgps}</p>`; return; }
   const l = [...(r.itineraries || []), ...(r.direct || [])].filter(i => i.legs?.length);
+  if (quand === 'arr' && !plusTard) { const lim = t.getTime() + 6e4; for (let n = l.length - 1; n >= 0; n--) if (Date.parse(l[n].endTime) > lim) l.splice(n, 1); }
   if (!l.length) { res.innerHTML = '<p class="vide">Zéro trajet en transports en commun pour cet horaire.</p>'; return; }
   const rec = RECENTS().filter(x => x.n !== a.n); rec.unshift({ n: a.n, lat: a.lat, lon: a.lon }); garde('trajets-recents', rec.slice(0, 6)); recents();
   const met = await P.pluie(d.lat, d.lon);
   const dur = i => i.duration, walk = P.marche;
   l.sort(quand === 'arr' ? (x, y) => Date.parse(y.startTime) - Date.parse(x.startTime) : (x, y) => Date.parse(x.endTime) - Date.parse(y.endTime));
   const best = l.reduce((m, i) => dur(i) < dur(m) ? i : m), moinsC = l.reduce((m, i) => i.transfers < m.transfers ? i : m), moinsM = l.reduce((m, i) => walk(i) < walk(m) ? i : m);
+  l.splice(6);
+  for (const key of [...P.TRAJETS.keys()]) if (key.startsWith('libre|')) P.TRAJETS.delete(key);
   res.innerHTML = `<p class="tr-tete">${esc(d.n)} → ${esc(a.n)}</p>` + l.map((i, n) => {
     const cle = 'libre|' + n, dep = Date.parse(i.startTime), arr = Date.parse(i.endTime), dans = Math.round((dep - Date.now()) / 6e4);
     P.TRAJETS.set(cle, { t: Date.now(), it: i, dest: a, orig: d, gps: viaGps, acc, arrivee: arr, ciel: P.ciel(met, dep, arr) });

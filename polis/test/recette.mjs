@@ -130,13 +130,14 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     if (bornes.length) throw new Error("durée aberrante : " + JSON.stringify(bornes));
     const cible = new Date(Date.now() + 2 * 3600e3); cible.setMinutes(0, 0, 0);
     const loc = new Date(cible.getTime() - cible.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-    await p.click('[data-q="arr"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
+    const attendre = async () => { await p.waitForFunction(() => !document.querySelector("#tr-res .pouls"), null, { timeout: 60000 }); const e = await p.locator("#tr-res [data-err]").getAttribute("data-err").catch(() => null); if (e !== null) throw new Error("service : " + e); };
+    await p.click('[data-q="arr"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await attendre();
     m.arriver = await verif("arr");
     if (!m.arriver.length || m.arriver.some(o => o.arr > cible.getTime() + 6e4) || Math.max(...m.arriver.map(o => o.arr)) < cible.getTime() - 40 * 6e4) throw new Error("« Arriver à » faux : " + JSON.stringify(m.arriver.slice(0, 3)) + " cible " + cible.toISOString());
-    await p.click('[data-q="dep"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
+    await p.click('[data-q="dep"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await attendre();
     m.partir = await verif("dep");
     if (!m.partir.length || m.partir.some(o => o.dep < cible.getTime() - 6e4)) throw new Error("« Partir à » faux : " + JSON.stringify(m.partir.slice(0, 3)) + " cible " + cible.toISOString());
-    await p.click('[data-q="now"]'); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
+    await p.click('[data-q="now"]'); await p.click("#tr-f .large"); await attendre();
     await p.locator(".option").first().click(); await p.waitForSelector(".etapes li", { timeout: 15000 });
     await p.click("#guider"); await p.waitForSelector("#guide .g-ins", { timeout: 15000 }); await p.waitForTimeout(3000);
     m.guidage = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
