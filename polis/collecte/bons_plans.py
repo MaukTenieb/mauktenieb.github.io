@@ -291,31 +291,39 @@ def travelpayouts():
 
 
 def geo_tripadvisor(l):
-    """Identifiants géographiques TripAdvisor des villes (propriété Wikidata P3134), par nom de ville et code pays ISO."""
-    paires = {(o["v"], (o.get("p") or "").upper()) for o in l[:80] if o["z"] != "forfait" and o.get("p")}
-    if not paires:
-        return {}
-    vals = " ".join('("%s"@%s "%s")' % (v.replace('"', ''), lg, p) for v, p in paires for lg in ("fr", "en"))
-    q = """SELECT ?n ?cc ?ta ?pop WHERE { VALUES (?l ?cc) { %s }
-      ?c rdfs:label ?l ; wdt:P3134 ?ta ; wdt:P17 ?pays . ?pays wdt:P297 ?cc .
-      BIND(STR(?l) AS ?n) OPTIONAL { ?c wdt:P1082 ?pop } }""" % vals
-    try:
-        req = urllib.request.Request("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": q, "format": "json"}),
-                                     headers={"User-Agent": "Polis/1.0 (https://mauktenieb.github.io/polis/; github.com/MaukTenieb)", "Accept": "application/sparql-results+json"})
-        with urllib.request.urlopen(req, timeout=90) as r:
-            res = json.loads(r.read().decode("utf-8"))["results"]["bindings"]
-    except Exception as e:  # noqa: BLE001
-        journal.append(f"wikidata : {type(e).__name__}: {e}")
-        return {}
-    meilleur = {}
-    for b in res:
-        k = (b["n"]["value"], b["cc"]["value"])
-        m = re.search(r"g\d+", b["ta"]["value"])
-        pop = float(b.get("pop", {}).get("value") or 0)
-        if m and (k not in meilleur or pop > meilleur[k][1]):
-            meilleur[k] = (m.group(0), pop)
-    journal.append(f"wikidata : {len(meilleur)} villes sur {len(paires)} avec identifiant TripAdvisor")
-    return {k: v[0] for k, v in meilleur.items()}
+    """Identifiants géographiques TripAdvisor des villes (propriété Wikidata P3134), une petite requête SPARQL par ville."""
+    vus, cles = [], {}
+    for o in l:
+        if o["z"] == "forfait" or not (o["aller"].get("d") and o["retour"].get("d")):
+            continue
+        k = (o["v"], (o.get("p") or "").upper())
+        if k not in vus:
+            vus.append(k)
+        if len(vus) >= 40:
+            break
+    for v, _p in vus:
+        for lg in ("fr", "en"):
+            q = 'SELECT ?ta ?pop WHERE { ?c rdfs:label "%s"@%s ; wdt:P3134 ?ta . OPTIONAL { ?c wdt:P1082 ?pop } }' % (v.replace('"', ""), lg)
+            try:
+                req = urllib.request.Request("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": q, "format": "json"}),
+                                             headers={"User-Agent": "Polis/1.0 (https://mauktenieb.github.io/polis/; github.com/MaukTenieb)", "Accept": "application/sparql-results+json"})
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    res = json.loads(r.read().decode("utf-8"))["results"]["bindings"]
+            except Exception as e:  # noqa: BLE001
+                journal.append(f"wikidata {v} : {type(e).__name__}: {e}")
+                res = []
+            time.sleep(0.3)
+            best = None
+            for b in res:
+                m = re.search(r"g\d+", b["ta"]["value"])
+                pop = float(b.get("pop", {}).get("value") or 0)
+                if m and (best is None or pop > best[1]):
+                    best = (m.group(0), pop)
+            if best:
+                cles[(v, _p)] = best[0]
+                break
+    journal.append(f"wikidata : {len(cles)} villes sur {len(vus)} avec identifiant TripAdvisor" + (f", ex. {next(iter(cles.items()))}" if cles else ""))
+    return cles
 
 
 def hotels(l):
