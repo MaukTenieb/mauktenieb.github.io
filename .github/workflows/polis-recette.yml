@@ -1,0 +1,42 @@
+# Polis : recette du site en ligne dans un vrai navigateur, avec les vrais services.
+# Publie captures et rapport sur la branche polis-recette. Se lance à chaque changement de l'appli, et à la main.
+name: Polis recette
+on:
+  push:
+    branches: [main]
+    paths: ['polis/**', '!polis/collecte/**', '.github/workflows/polis-recette.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: polis-recette
+  cancel-in-progress: true
+jobs:
+  recette:
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: {sparse-checkout: polis/test, persist-credentials: false}
+      - name: Attente de la mise en ligne par GitHub Pages
+        run: sleep 90
+      - name: Navigateur
+        run: |
+          cd polis/test
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.65.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Recette
+        continue-on-error: true
+        run: cd polis/test && node recette.mjs
+      - name: Publication sur polis-recette
+        if: always()
+        env: {JETON: '${{ github.token }}'}
+        run: |
+          mkdir -p polis/test/recette && cd polis/test/recette
+          git init -q -b polis-recette
+          git config user.name "Mauk Tenieb"
+          git config user.email "mauktenieb@gmail.com"
+          git add -A
+          git commit -qm "Polis : recette du $(TZ=Europe/Paris date '+%F %H:%M')"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$JETON" | base64 -w0)" push -qf "https://github.com/${{ github.repository }}.git" HEAD:polis-recette
