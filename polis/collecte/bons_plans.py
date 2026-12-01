@@ -268,6 +268,11 @@ def travelpayouts():
         except Exception as e:  # noqa: BLE001
             journal.append(f"travelpayouts {url.split('?')[0]} : {type(e).__name__}: {e}")
             return None
+    villes = {}
+    for x in get("https://api.travelpayouts.com/data/fr/cities.json") or []:
+        if isinstance(x, dict) and x.get("code"):
+            villes[x["code"]] = (x.get("name") or (x.get("name_translations") or {}).get("en") or x["code"], (x.get("country_code") or "").upper())
+    journal.append(f"travelpayouts : {len(villes)} villes connues")
     auj = dt.date.today()
     for mois in (auj, (auj.replace(day=1) + dt.timedelta(days=32))):
         d = tp("https://api.travelpayouts.com/aviasales/v3/prices_for_dates?" + urllib.parse.urlencode({
@@ -276,7 +281,8 @@ def travelpayouts():
         for f in (d or {}).get("data") or []:
             try:
                 dest = f.get("destination")
-                offres.append({"m": "avion", "v": f.get("destination_name") or dest, "code": dest, "p": f.get("country") or "", "z": "",
+                nom, pays = villes.get(dest, (dest, ""))
+                offres.append({"m": "avion", "v": nom, "code": dest, "p": pays, "z": "",
                                "aller": {"d": f.get("departure_at"), "prix": f["price"]}, "retour": {"d": f.get("return_at") or "", "prix": 0},
                                "total": float(f["price"]), "lien": "https://www.aviasales.com" + f.get("link", ""), "src": "Aviasales"})
             except (KeyError, TypeError, ValueError):
@@ -286,7 +292,7 @@ def travelpayouts():
 
 def hotels(l):
     """Prix d'hôtel le moins cher (2 nuits) pour les 25 meilleures destinations, si le jeton existe."""
-    if not TP:
+    if not TP or True:  # Hotellook (engine.hotellook.com) répond 404 depuis sa fermeture : lien de recherche d'hôtels aux mêmes dates à la place
         return
     for o in l[:25]:
         a = (o["aller"].get("d") or "")[:10]
