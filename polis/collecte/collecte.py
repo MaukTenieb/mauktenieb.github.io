@@ -143,11 +143,19 @@ def texte_brut(t):
 def charger_rt(urls):
     trajets, alertes = {}, []
     for u in urls:
-        try:
-            msg = gtfs_realtime_pb2.FeedMessage()
-            msg.ParseFromString(lire(u, 60))
-        except Exception as e:
-            statut["erreurs"].append(f"temps réel {u} : {e}")
+        msg = None
+        for essai, delai in enumerate((45, 120)):
+            try:
+                msg = gtfs_realtime_pb2.FeedMessage()
+                msg.ParseFromString(lire(u, delai))
+                break
+            except Exception as e:
+                msg = None
+                if essai:
+                    statut["erreurs"].append(f"temps réel {u.split('?')[0]} : {e}")
+                else:
+                    time.sleep(5)
+        if msg is None:
             continue
         for ent in msg.entity:
             if ent.HasField("trip_update"):

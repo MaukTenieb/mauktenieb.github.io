@@ -106,6 +106,20 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     await p.locator(".option").first().click(); await p.waitForSelector(".etapes li", { timeout: 15000 });
     await p.click("#guider"); await p.waitForSelector("#guide .g-ins", { timeout: 15000 }); await p.waitForTimeout(3000);
     m.guidage = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
+    // marche simulée le long de la première étape à pied, puis sortie du trajet
+    const pts = await p.evaluate(() => { const l = P.courant.it.legs[0]; return l.mode === "WALK" && l.legGeometry?.points ? P.polyligne(l.legGeometry.points, l.legGeometry.precision) : null; });
+    if (pts && pts.length > 1) {
+      const n = Math.min(10, pts.length);
+      for (let k = 0; k < n; k++) { const q = pts[Math.round(k * (pts.length - 1) / (n - 1))]; await p.context().setGeolocation({ latitude: q[0], longitude: q[1], accuracy: 8 }); await p.waitForTimeout(900); }
+      const fin = pts[pts.length - 1]; await p.context().setGeolocation({ latitude: fin[0], longitude: fin[1], accuracy: 5 }); await p.waitForTimeout(1500);
+      m.guidage_apres_marche = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
+      if (m.guidage_apres_marche === m.guidage) throw new Error("étape restée identique après la marche");
+      await p.click("#guider"); await p.context().setGeolocation({ latitude: pts[0][0], longitude: pts[0][1], accuracy: 8 }); await p.click("#guider"); await p.waitForTimeout(1500);
+      for (let k = 1; k <= 4; k++) { await p.context().setGeolocation({ latitude: pts[0][0] + 0.006 + k * 0.0003, longitude: pts[0][1] - 0.006, accuracy: 8 }); await p.waitForTimeout(1200); }
+      await p.waitForTimeout(8000);
+      m.guidage_hors_trajet = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
+      m.depart_recalcule = await p.evaluate(() => P.courant?.orig ? [P.courant.orig.lat, P.courant.orig.lon] : null);
+    } else m.marche = "première étape sans tracé à pied";
   }, t, th);
 
 // 7. Post-its
