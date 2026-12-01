@@ -396,3 +396,4 @@ nav svg{width:24px!important;height:24px!important}
 @media(max-width:340px){.h-mois{gap:2px}.h-j{min-height:0;font-size:12px;border-radius:5px}}
 main{grid-template-columns:minmax(0,1fr)}
 @media(max-width:340px){.h-j{aspect-ratio:auto;height:24px}}
+@media(max-width:340px){.h-mois-barre{gap:4px}.h-mois-barre b{font-size:14px;text-align:center}.h-mois-barre .ico{min-width:36px;min-height:36px}}
