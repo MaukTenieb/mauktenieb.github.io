@@ -345,3 +345,6 @@ nav svg{width:24px!important;height:24px!important}
 .iti-met{display:flex;gap:12px}
 .iti-met span{display:inline-flex;align-items:center;gap:4px}
 .iti-met svg{width:18px;height:18px}
+.w-sol b{margin-left:4px;font-size:17px}
+.option[aria-current=true]{border-color:var(--garonne);background:color-mix(in srgb,var(--garonne) 10%,var(--soft))}
+.iti-err svg{color:var(--brique)}

@@ -199,10 +199,10 @@ async function externe(){const u=garde('abonnement'),mdp=garde('agenda-cle'),eta
 const MARGE=5*60,TRAJETS=new Map(),GEOC=garde('geocodes')||{};
 let ICI=null,ICIt=0,suivi=null,GPS_OK=false;
 const PERM=(navigator.permissions?.query({name:'geolocation'})||Promise.reject()).then(p=>{GPS_OK=p.state==='granted';p.onchange=()=>{GPS_OK=p.state==='granted'}}).catch(()=>{});
+addEventListener('polis-ici',e=>{ICI={lat:e.detail[0],lon:e.detail[1],acc:e.detail[2]||50};ICIt=Date.now();GPS_OK=true});
 async function position(){await PERM;return new Promise(ok=>{
   if(ICI&&Date.now()-ICIt<6e4)return ok(ICI);
   if(!navigator.geolocation)return ok(null);
-  if(!GPS_OK)return ok(null);
   navigator.geolocation.getCurrentPosition(p=>{ICI={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};ICIt=Date.now();ok(ICI)},()=>ok(null),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
 async function geocoder(txt){
   const k=sansAccent(txt);if(GEOC[k])return GEOC[k];
@@ -226,7 +226,8 @@ const marche=it=>it.legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0
 async function planifier(ev,quand){ // quand : instant d'arrivée voulu (ms)
   const cle=ev.id+'|'+quand,anc=TRAJETS.get(cle);const o=await position();
   if(anc&&(document.hidden||Date.now()-anc.t<9e5&&!(o&&anc.orig&&dist([o.lat,o.lon],[anc.orig.lat,anc.orig.lon])>.3)))return anc;
-  const dep=o||{lat:LIEU[1],lon:LIEU[2]},dest=await geocoder(ev.l);
+  if(!o){const r={t:Date.now(),err:'gps'};TRAJETS.set(cle,r);return r}
+  const dep=o,dest=await geocoder(ev.l);
   if(!dest){const r={t:Date.now(),err:'Adresse introuvable : précise le lieu du rendez-vous.'};TRAJETS.set(cle,r);return r}
   const met=await pluie(dep.lat,dep.lon),arrivee=quand-MARGE*1e3;
   const mauvais=ciel(met,arrivee-2*36e5,arrivee);
@@ -249,6 +250,7 @@ function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg(
   const c=hex(l.routeColor)||'var(--ink)',t=hex(l.routeTextColor)||'#fff';
   return `<span class="badge" style="background:${c};color:${t}">${pictoLeg(l.mode)}${esc(l.routeShortName||l.displayName||'')}</span>`}
 function resume(res){
+  if(res.err==='gps')return `<p class="iti-err" aria-label="Position GPS requise"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg></p>`;
   if(res.err)return `<p class="iti-err">${esc(res.err)}</p>`;const i=res.it;if(!i)return '<p class="iti-err">Zéro trajet en transports en commun pour cet horaire.</p>';
   const dep=Date.parse(i.startTime),arr=Date.parse(i.endTime),dans=Math.round((dep-Date.now())/6e4),retard=arr>res.arrivee+6e4;
   const legs=i.legs.filter(l=>!(l.mode==='WALK'&&l.duration<60));

@@ -90,13 +90,15 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
 // 4b. Tableau de bord : ciel, GPS, départs autour de soi
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"], [[200, 260], "light"]])
   await cas("tableau", async (p, m) => {
+    const rdv = new Date(Date.now() + 2 * 3600e3);
+    await p.addInitScript(([d, h]) => { localStorage.setItem("polis.agenda", JSON.stringify([{ id: "t1", t: "Train", d, h, l: "Gare Matabiau, Toulouse" }])); }, [rdv.toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }), heure(rdv)]);
     await p.goto(SITE); await p.waitForSelector("#t-ciel .w-t", { timeout: 45000 });
     m.ciel = (await p.textContent("#t-ciel")).replace(/\s+/g, " ").trim();
     await p.waitForFunction(() => /±/.test(document.querySelector("#gps-ou")?.textContent || ""), null, { timeout: 30000 });
     m.gps = await p.textContent("#gps-ou");
     await p.waitForFunction(() => document.querySelectorAll("#t-dep li .badge").length > 0, null, { timeout: 30000 });
     m.departs = (await p.locator("#t-dep li").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
-    await p.waitForTimeout(1500); m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count(); m.arrets_carte = await p.locator("#gps-carte .pin-arret").count(); m.rdv = (await p.textContent("#t-rdv")).replace(/\s+/g, " ").trim();
+    await p.waitForTimeout(1500); m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count(); m.arrets_carte = await p.locator("#gps-carte .pin-arret").count(); m.rdv = (await p.textContent("#t-rdv")).replace(/\s+/g, " ").trim(); m.trace_rdv = await p.locator("#gps-carte path.leaflet-interactive").count();
     m.debordement = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   }, t, th);
 
@@ -116,6 +118,25 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     await p.waitForSelector("#tr-sugg button", { timeout: 15000 }); m.suggestions = await p.locator("#tr-sugg button").allTextContents();
     await p.locator("#tr-sugg button").first().click();
     await p.waitForSelector(".option", { timeout: 45000 }); m.options = (await p.locator(".option").allTextContents()).map(s => s.replace(/\s+/g, " ").trim()).slice(0, 4);
+    await p.waitForTimeout(1500);
+    m.trace_carte = await p.locator("#tr-carte path.leaflet-interactive").count();
+    if (m.trace_carte < 1) throw new Error("parcours absent de la carte");
+    m.gps_onglet = await p.textContent("#tr-ou");
+    const verif = async (mode) => p.evaluate(([mode]) => { const l = [...P.TRAJETS.entries()].filter(([k]) => k.startsWith("libre|")).map(([, r]) => r);
+      const km = r => P.dist([r.orig.lat, r.orig.lon], [r.dest.lat, r.dest.lon]);
+      return l.map(r => ({ dep: Date.parse(r.it.startTime), arr: Date.parse(r.it.endTime), min: Math.round(r.it.duration / 60), km: +km(r).toFixed(2) })); }, [mode]);
+    m.maintenant = await verif("now");
+    const bornes = m.maintenant.filter(o => o.min > 20 + o.km / 4.5 * 60 * 1.6);
+    if (bornes.length) throw new Error("durée aberrante : " + JSON.stringify(bornes));
+    const cible = new Date(Date.now() + 2 * 3600e3); cible.setMinutes(0, 0, 0);
+    const loc = new Date(cible.getTime() - cible.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+    await p.click('[data-q="arr"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
+    m.arriver = await verif("arr");
+    if (!m.arriver.length || m.arriver.some(o => o.arr > cible.getTime() + 6e4) || Math.max(...m.arriver.map(o => o.arr)) < cible.getTime() - 40 * 6e4) throw new Error("« Arriver à » faux : " + JSON.stringify(m.arriver.slice(0, 3)) + " cible " + cible.toISOString());
+    await p.click('[data-q="dep"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
+    m.partir = await verif("dep");
+    if (!m.partir.length || m.partir.some(o => o.dep < cible.getTime() - 6e4)) throw new Error("« Partir à » faux : " + JSON.stringify(m.partir.slice(0, 3)) + " cible " + cible.toISOString());
+    await p.click('[data-q="now"]'); await p.click("#tr-f .large"); await p.waitForTimeout(400); await p.waitForSelector(".option", { timeout: 45000 });
     await p.locator(".option").first().click(); await p.waitForSelector(".etapes li", { timeout: 15000 });
     await p.click("#guider"); await p.waitForSelector("#guide .g-ins", { timeout: 15000 }); await p.waitForTimeout(3000);
     m.guidage = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();

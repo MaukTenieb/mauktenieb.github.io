@@ -3,6 +3,11 @@
 {
 const P = window.P, $ = P.$, esc = P.esc, garde = P.garde, hm = P.hm, ymd = P.ymd;
 const I = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const ic = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const IC = { haut: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'), bas: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'), goutte: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
+  sec: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M5 5l14 14"/>'), nuage: ic('<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>'),
+  lever: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 6l3-3 3 3"/>'), coucher: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 5l3 3 3-3"/>'),
+  partir: ic('<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/>'), cible: ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>'), horsgps: ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>') };
 const jourFr = (d, o) => d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', ...o });
 const midi = k => new Date(k + 'T12:00:00');
 const ajoute = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -162,7 +167,8 @@ async function chercher(plusTard) {
   const a = await lieu($('#tr-a').value.trim(), TR.a); if (!a) { res.innerHTML = '<p class="vide">Destination introuvable : précise l\'adresse ou le lieu.</p>'; return; }
   let d = $('#tr-de').value.trim() ? await lieu($('#tr-de').value.trim(), TR.de) : null, gps = false, acc;
   if (!d) { const p = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { enableHighAccuracy: true, timeout: 12000 }) : ok(null));
-    if (p) { d = { lat: p.latitude, lon: p.longitude, n: 'Ma position' }; gps = true; acc = p.accuracy; } else d = { lat: P.LIEU[1], lon: P.LIEU[2], n: P.LIEU[0] }; }
+    if (p) { d = { lat: p.latitude, lon: p.longitude, n: 'Ma position' }; gps = true; acc = p.accuracy; }
+    else { res.innerHTML = `<p class="iti-err" aria-label="Position GPS indisponible : indique le départ">${IC.horsgps}</p>`; $('#tr-de').focus(); return; } }
   const modes = [...document.querySelectorAll('#tr-modes [aria-pressed="true"]')].map(b => b.dataset.m);
   const t = plusTard || (quand === 'now' ? new Date() : new Date($('#tr-t').value));
   const q = new URLSearchParams({ fromPlace: d.lat + ',' + d.lon, toPlace: a.lat + ',' + a.lon, time: t.toISOString(), arriveBy: String(quand === 'arr' && !plusTard), language: 'fr', detailedTransfers: 'true', searchWindow: '3600', transitModes: modes.join(',') || 'TRANSIT' });
@@ -188,9 +194,10 @@ async function chercher(plusTard) {
       ${c ? `<span class="iti-met">${c.mm >= .2 ? `Pluie prévue (${P.nf(c.mm)} mm/h)` : ''}${c.mm >= .2 && c.raf >= 55 ? ', ' : ''}${c.raf >= 55 ? `rafales à ${Math.round(c.raf)} km/h` : ''}</span>` : ''}</button>`;
   }).join('') + `<button class="btn tard" id="tr-tard">Trajets plus tard</button>`;
   $('#tr-tard').onclick = () => chercher(new Date(Date.parse(l[l.length - 1].startTime) + 6e4));
+  await gps('tr-carte', 'tr-ou', true); tracer('tr-carte', P.TRAJETS.get('libre|0')); $('#tr-res .option')?.setAttribute('aria-current', 'true');
 }
 $('#tr-f').onsubmit = e => { e.preventDefault(); sugg([]); chercher(); };
-$('#tr-res').addEventListener('click', e => { const b = e.target.closest('[data-cle]'); if (b) P.detail(b.dataset.cle); });
+$('#tr-res').addEventListener('click', e => { const b = e.target.closest('[data-cle]'); if (!b) return; tracer('tr-carte', P.TRAJETS.get(b.dataset.cle)); document.querySelectorAll('#tr-res .option').forEach(o => o.setAttribute('aria-current', o === b)); P.detail(b.dataset.cle); });
 function recents() { $('#recents').innerHTML = RECENTS().map((r, i) => `<button class="chip" data-r="${i}">${esc(r.n)}</button>`).join(''); }
 $('#recents').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = RECENTS()[+b.dataset.r]; TR.a = r; $('#tr-a').value = r.n; location.hash = 'trajet'; chercher(); };
 $('#aller-f').onsubmit = e => { e.preventDefault(); const v = $('#aller').value.trim(); if (!v) return; TR.a = null; $('#tr-a').value = v; $('#aller').value = ''; location.hash = 'trajet'; chercher(); };
@@ -250,19 +257,13 @@ document.addEventListener('visibilitychange', async () => { if (G && !document.h
 
 /* ---------- Vue générale : carte GPS en direct et données ---------- */
 const P2 = window.P2;
-const ic = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
-const IC = { haut: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'), bas: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'), goutte: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
-  sec: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M5 5l14 14"/>'), nuage: ic('<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>'),
-  lever: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 6l3-3 3 3"/>'), coucher: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 5l3 3 3-3"/>'),
-  partir: ic('<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/>'), cible: ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>') };
 function tuileCiel(d) {
-  const { c, a } = d, h = a.hourly, i0 = Math.max(0, h.time.findIndex(t => t >= c.time.slice(0, 13)));
-  let pl = null; for (let i = i0; i < Math.min(i0 + 12, h.time.length); i++) if (h.precipitation[i] >= .2) { pl = h.time[i].slice(11, 13); break; }
-  const [, la, lo] = P.LIEU, o = P.heures(midi(ymd(new Date())), la, lo), svg = document.querySelector('#maint .maint svg')?.outerHTML || '';
-  $('#t-ciel').innerHTML = `<span class="w-ico">${svg}</span><b class="w-t">${Math.round(c.temperature_2m)}°</b>
-    <span class="w-c">${IC.haut}${Math.round(a.daily.temperature_2m_max[0])}°</span><span class="w-c">${IC.bas}${Math.round(a.daily.temperature_2m_min[0])}°</span>
-    <span class="w-c">${pl ? IC.goutte + pl + '\u00a0h' : IC.sec}</span><span class="w-c">${IC.nuage}${c.cloud_cover}\u00a0%</span>
-    ${o.lever ? `<span class="w-c">${IC.lever}${esc(hm(o.lever[0]))}</span><span class="w-c">${IC.coucher}${esc(hm(o.lever[1]))}</span>` : ''}`;
+  const { c, a } = d, h = a.hourly, [, la, lo] = P.LIEU, o = P.heures(midi(ymd(new Date())), la, lo), svg = document.querySelector('#maint .maint svg')?.outerHTML || '';
+  const tA = x => { const k = h.time.findIndex(t => new Date(t + ':00').getTime() + 18e5 > x); return k < 0 ? null : Math.round(h.temperature_2m[k]); };
+  const i0 = Math.max(0, h.time.findIndex(t => t >= c.time.slice(0, 13))), pl = h.precipitation.slice(i0, i0 + 3).reduce((s, v) => s + v, 0);
+  $('#t-ciel').innerHTML = `<span class="w-ico">${svg}</span><b class="w-t" aria-label="Température">${Math.round(c.temperature_2m)}°</b>
+    <span class="w-c" aria-label="Précipitations sur trois heures">${IC.goutte}${P.nf(pl)} mm</span><span class="w-c" aria-label="Couverture nuageuse">${IC.nuage}${c.cloud_cover} %</span>
+    ${o.lever ? `<span class="w-c w-sol" aria-label="Lever">${IC.lever}${esc(hm(o.lever[0]))}<b>${tA(+o.lever[0]) ?? ''}°</b></span><span class="w-c w-sol" aria-label="Coucher">${IC.coucher}${esc(hm(o.lever[1]))}<b>${tA(+o.lever[1]) ?? ''}°</b></span>` : ''}`;
 }
 addEventListener('polis-meteo', e => tuileCiel(e.detail));
 if (window.METEO_C?.a) tuileCiel(window.METEO_C);
@@ -278,9 +279,9 @@ async function tuileRdv() {
   const [e, t] = RDV, jour = ymd(new Date(t)) === ymd(new Date()) ? '' : jourFr(new Date(t), { weekday: 'short', day: 'numeric' }) + ' ';
   let it = '';
   if (e.l && t - now < 36 * 36e5) { const r = await P.planifier(e, t); if (r?.it) { const dep = Date.parse(r.it.startTime), legs = r.it.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
-    it = `<span class="w-c w-dep">${IC.partir}<b>${esc(hm(dep))}</b></span><span class="iti-l2">${legs.map(P.pastilleLeg).join('')}</span>`; RDV.dest = r.dest; } }
+    it = `<span class="w-c w-dep">${IC.partir}<b>${esc(hm(dep))}</b></span><span class="iti-l2">${legs.map(P.pastilleLeg).join('')}</span>`; RDV.dest = r.dest; RDV.r = r; } else if (r?.err === 'gps') it = `<span class="w-c" aria-label="Position GPS requise">${IC.horsgps}</span>`; }
   $('#t-rdv').innerHTML = `<b class="w-h">${esc(jour)}${esc(e.h)}</b><span class="w-ti">${esc(e.t || '')}</span>${it}`;
-  carteRdv();
+  carteRdv(); if (RDV?.r) tracer('gps-carte', RDV.r);
 }
 addEventListener('polis-agenda', () => tuileRdv());
 
@@ -293,23 +294,33 @@ async function gps(idCarte, idOu, actif) {
   if (!v.carte) { v.carte = L.map(idCarte, { zoomControl: false }).setView([P.LIEU[1], P.LIEU[2]], 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(v.carte);
     v.carte.attributionControl.setPrefix(''); v.couche = L.layerGroup().addTo(v.carte); v.carte.on('dragstart', () => { v.suivre = false; }); }
+  if (idCarte === 'gps-carte') { carteRdv(); if (RDV?.r) tracer('gps-carte', RDV.r); }
   setTimeout(() => v.carte.invalidateSize(), 60);
   if (v.watch != null || !navigator.geolocation) return;
   v.watch = navigator.geolocation.watchPosition(async p => {
     const ll = [p.coords.latitude, p.coords.longitude], acc = Math.round(p.coords.accuracy);
-    if (!v.m) { v.cercle = L.circle(ll, { radius: acc, color: '#1f5f6b', weight: 1, fillOpacity: .12 }).addTo(v.carte); v.m = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1f5f6b', fillOpacity: 1 }).addTo(v.carte); v.carte.setView(ll, 16); }
+    if (!v.m) { v.cercle = L.circle(ll, { radius: acc, color: '#1f5f6b', weight: 1, fillOpacity: .12 }).addTo(v.carte); v.m = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1f5f6b', fillOpacity: 1 }).addTo(v.carte); if (!v.trace) v.carte.setView(ll, 16); }
     else { v.m.setLatLng(ll); v.cercle.setLatLng(ll).setRadius(acc); if (v.suivre) v.carte.panTo(ll); }
     if (!v.adr || P.dist(ll, v.adr) > .08 || Date.now() - v.t > 12e4) {
       v.adr = ll; v.t = Date.now();
       try { const r = await (await fetch(`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`)).json(); const f = r.features?.[0]?.properties; v.lib = f ? (f.name || f.label) : ''; } catch (e) {}
     }
     $('#' + idOu).innerHTML = `<button type="button" class="ico" data-recentrer="${idCarte}" aria-label="Recentrer sur ma position">${IC.cible}</button><span>${esc(v.lib || ll.map(x => x.toFixed(4)).join(', '))}</span><small>±${acc}\u00a0m</small>`;
-    window.dispatchEvent(new CustomEvent('polis-ici', { detail: ll }));
+    window.dispatchEvent(new CustomEvent('polis-ici', { detail: [...ll, acc] }));
   }, () => { $('#' + idOu).innerHTML = `<button type="button" class="ico" id="${idOu}-go" aria-label="Activer le GPS">${IC.cible}</button>`; v.watch = null; $('#' + idOu + '-go').onclick = () => gps(idCarte, idOu, true); },
   { enableHighAccuracy: true, maximumAge: 5000 });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-recentrer]'); if (!b) return; const v = GPSV[b.dataset.recentrer]; if (v?.m) { v.suivre = true; v.carte.setView(v.m.getLatLng(), 16); } });
 $('#gps-go').onclick = () => gps('gps-carte', 'gps-ou', true);
+function tracer(id, r) {
+  const v = GPSV[id]; if (!v?.carte || !r?.it || !window.L) return;
+  v.trace?.remove(); v.trace = L.layerGroup().addTo(v.carte); const tous = [];
+  for (const g of r.it.legs) { if (!g.legGeometry?.points) continue; const pts = P.polyligne(g.legGeometry.points, g.legGeometry.precision).filter(p => isFinite(p[0]) && isFinite(p[1])); if (pts.length < 2) continue; tous.push(...pts);
+    L.polyline(pts, { color: g.mode === 'WALK' ? '#5d6168' : (/^[0-9A-Fa-f]{6}$/.test(g.routeColor || '') ? '#' + g.routeColor : '#b8432f'), weight: g.mode === 'WALK' ? 4 : 7, dashArray: g.mode === 'WALK' ? '2 8' : null, opacity: .95 }).addTo(v.trace); }
+  L.circleMarker([r.orig.lat, r.orig.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#16181d', fillOpacity: 1 }).addTo(v.trace);
+  L.marker([r.dest.lat, r.dest.lon], { icon: L.divIcon({ className: 'pin-rdv', html: `<span>${esc(hm(Date.parse(r.it.endTime)))}</span>`, iconSize: [52, 26], iconAnchor: [26, 26] }) }).addTo(v.trace);
+  if (tous.length) { v.suivre = false; v.carte.fitBounds(tous, { padding: [30, 30] }); }
+}
 function carteRdv() {
   const v = GPSV['gps-carte']; if (!v?.couche || !window.L) return;
   v.couche.clearLayers();
@@ -324,7 +335,7 @@ addEventListener('polis-vue', e => {
 
 // Départs : arrêt favori, sinon les trois arrêts les plus proches
 let ICI_D = null, ARRETS = [];
-addEventListener('polis-ici', e => { const premier = !ICI_D; ICI_D = e.detail; if (premier) departsTuile(); });
+addEventListener('polis-ici', e => { const premier = !ICI_D; ICI_D = e.detail.slice(0, 2); if (premier) departsTuile(); });
 async function departsTuile() {
   const IDX = P2.IDX; if (!IDX) { setTimeout(departsTuile, 1500); return; }
   const fav = (garde('favoris') || [])[0], fz = fav && IDX.zones.find(x => x[0] === fav);
