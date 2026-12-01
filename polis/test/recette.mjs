@@ -115,7 +115,7 @@ await cas("hiit", async (p, m) => {
   // agenda → HIIT : un rendez-vous sport d'hier allume la case d'hier ; supprimer le rendez-vous HIIT éteint le jour
   m.hier = await p.evaluate(() => { const k = P.ymd(new Date(Date.now() - 864e5)); P.majEV(P.EV.concat({ id: "s1", t: "Muscu", d: k, h: "18:00", a: 1 })); return document.querySelector(`#h-bande [data-j="${k}"]`).className; });
   m.efface = await p.evaluate(() => { P.majEV(P.EV.filter(e => !e.id.startsWith("hiit-"))); return document.querySelector("#h-bande .hb.auj").className; });
-  if (!/n1/.test(m.hier) || !/n0/.test(m.efface)) throw new Error("lien agenda ⇄ HIIT faux : " + m.hier + " / " + m.efface); if (!/fauna-/.test(m.ik)) throw new Error("figure Insert Koin absente");
+  if (!/n1/.test(m.hier) || !/n0/.test(m.efface)) throw new Error("lien agenda ⇄ HIIT faux : " + m.hier + " / " + m.efface); m.ik_charge = await p.evaluate(() => { const i = document.querySelector("#ik-fig"); return i.complete && i.naturalWidth > 0 && i.classList.contains("vu"); }); if (!/fig\/[a-z0-9]+\.webp$/.test(m.ik) || !m.ik_charge) throw new Error("figurine Insert Koin absente");
 }, [200, 260]);
 
 // 4 bis. Inventaire (garde-robe, équipement) et bons plans
