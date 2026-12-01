@@ -25,7 +25,8 @@
     <button data-v="hiit"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg><span>HIIT</span></button>
     <button data-v="inventaire"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M8 9h8l1 6h-2v7H9v-7H7z"/></svg><span>Inventaire</span></button>
     <button data-v="bons"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Bons plans</span></button>
-    <a class="nav-lien nav-ik" href="https://mauktenieb.github.io/insertkoin/" aria-label="Insert Koin"><img id="ik-fig" src="data:," alt="" width="30" height="30"></a>
+    <button type="button" id="sv-btn" class="nav-sv" aria-label="Sauvegarde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><i class="sv-pt" aria-hidden="true"></i></button>
+    <a class="nav-lien nav-ik" href="https://mauktenieb.github.io/insertkoin/" aria-label="Insert Koin"><img id="ik-fig" src="data:," alt="" height="168" decoding="async"></a>
   </nav>
 </header>
 <main id="contenu" tabindex="-1">
@@ -133,6 +134,13 @@
   <div id="bp"></div>
   <p class="note" id="bp-maj"></p>
 </section>
+<dialog id="dlg-sv" aria-label="Sauvegarde">
+  <div class="sv-tete"><span class="sv-k" aria-label="Dernière copie externe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><b id="sv-ext">—</b></span><span class="sv-k" id="sv-pers" aria-label="Stockage persistant"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><button type="button" class="ico" id="sv-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+  <label class="sv-mdp"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><input id="sv-mdp" type="password" autocomplete="new-password" minlength="8" placeholder="••••••••" aria-label="Mot de passe de la copie chiffrée"></label>
+  <div class="sv-act"><button type="button" class="plus" id="sv-envoi" aria-label="Envoyer une copie chiffrée (Drive, mail, WhatsApp, Fichiers)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v9h14v-9"/></svg></button><label class="btn ico-l" aria-label="Restaurer depuis un fichier"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 12v9h14v-9"/></svg><input type="file" id="sv-imp" accept=".json,application/json" hidden></label></div>
+  <p class="sv-msg" id="sv-msg" role="status"></p>
+  <ol class="sv-l" id="sv-l" aria-label="Instantanés du téléphone"></ol>
+</dialog>
 <dialog id="dlg"><form method="dialog" id="frm">
   <label>Titre<input name="t" required maxlength="140"></label>
   <div class="duo"><label>Date<input name="d" type="date" required></label><label>Heure<input name="h" type="time"></label></div>
@@ -157,5 +165,6 @@
 <script src="polis.js"></script>
 <script src="console.js"></script>
 <script src="inventaire.js"></script>
+<script src="sauvegarde.js"></script>
 </body>
 </html>

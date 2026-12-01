@@ -27,7 +27,7 @@ soljour();
 
 /* ---------- Insert Koin : une figure de la Fauna à chaque ouverture ---------- */
 { const F = ['aube', 'auvergne', 'c7h5n3o6', 'cadaver_synod', 'croisiere_noire', 'dogxim', 'grand_colonel', 'hatra_loves', 'honey_buzzard', 'maiden_call', 'malika', 'naphta', 'plague_of_justinian', 'poisoned_well', 'silent_pact', 'truce', 'tsui_pen', 'unkle_maukie'];
-  const tire = () => { $('#ik-fig').src = `https://mauktenieb.github.io/insertkoin/fauna-${F[Math.floor(Math.random() * F.length)]}.webp`; };
+  const tire = () => { const k = F[Math.floor(Math.random() * F.length)].replace(/_/g, ''), im = $('#ik-fig'); im.classList.remove('vu'); im.onload = () => im.classList.add('vu'); im.src = `fig/${k}.webp`; };
   tire(); document.addEventListener('visibilitychange', () => { if (!document.hidden) tire(); }); }
 
 /* ---------- Planning ---------- */
