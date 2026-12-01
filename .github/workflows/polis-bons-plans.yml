@@ -1,0 +1,42 @@
+name: Polis bons plans
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['polis/collecte/bons_plans.py', '.github/workflows/polis-bons-plans.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: polis-bons-plans
+  cancel-in-progress: false
+jobs:
+  bons-plans:
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: {sparse-checkout: polis/collecte, persist-credentials: false}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with: {python-version: '3.12'}
+      - name: Collecte des tarifs
+        continue-on-error: true
+        env: {POLIS_SORTIE: sortie}
+        run: python -I polis/collecte/bons_plans.py 2>&1 | tee journal.txt
+        shell: bash -o pipefail {0}
+      - name: Publication sur polis-bons-plans
+        shell: bash
+        env: {JETON: '${{ github.token }}'}
+        run: |
+          mkdir -p sortie; mv journal.txt sortie/ 2>/dev/null || true
+          if [ ! -s sortie/bons-plans.json ] || ! grep -q '"total"' sortie/bons-plans.json; then
+            git clone -q --depth 1 -b polis-bons-plans "https://github.com/${{ github.repository }}.git" precedent 2>/dev/null && cp -n precedent/bons-plans.json sortie/ 2>/dev/null || true
+          fi
+          cd sortie
+          git init -q -b polis-bons-plans
+          git config user.name "Mauk Tenieb"
+          git config user.email "mauktenieb@gmail.com"
+          git add -A
+          git commit -qm "Polis : bons plans du $(TZ=Europe/Paris date '+%F %H:%M')"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$JETON" | base64 -w0)" push -qf "https://github.com/${{ github.repository }}.git" HEAD:polis-bons-plans
