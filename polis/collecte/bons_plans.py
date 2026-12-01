@@ -315,10 +315,12 @@ def geo_tripadvisor(l):
             time.sleep(0.3)
             best = None
             for b in res:
-                m = re.search(r"g\d+", b["ta"]["value"])
+                m = re.search(r"(?:^|g)(\d+)", b["ta"]["value"])
                 pop = float(b.get("pop", {}).get("value") or 0)
                 if m and (best is None or pop > best[1]):
-                    best = (m.group(0), pop)
+                    best = ("g" + m.group(1), pop)
+            if res and not any("valeur P3134" in j for j in journal):
+                journal.append(f"wikidata, valeur P3134 pour {v} : {[b['ta']['value'] for b in res][:3]}")
             if best:
                 cles[(v, _p)] = best[0]
                 break
