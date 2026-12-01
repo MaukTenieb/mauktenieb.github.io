@@ -23,7 +23,7 @@ RESEAUX = [
     # code, nom, jeu data.gouv statique, jeu data.gouv temps réel, filtre géographique
     ("T", "Tisséo", "tisseo-offre-de-transport-gtfs", "tisseo-offre-de-transport-gtfs", False),
     ("S", "SNCF", "horaires-sncf", "horaires-sncf", True),
-    ("L", "liO", "reseau-lio-occitanie", "gtfs-rt-lio-lignes-regulieres", True),
+    ("L", "liO", "reseau-lio-occitanie", "reseau-lio-occitanie", True),
 ]
 RT_DIRECT = {"T": ["https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"],
              "S": ["https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
@@ -48,7 +48,9 @@ def choisir_statique(slug):
     for r in ressources(slug):
         f = (r.get("format") or "").lower()
         t = (r.get("title") or "").lower() + " " + (r.get("url") or "").lower()
-        if f == "gtfs" or (f == "zip" and "gtfs" in t and "rt" not in f):
+        if f == "gtfs":
+            return r["url"]
+        if f in ("zip", "octet-stream", "") and "gtfs" in t and not any(x in t for x in ("netex", "gtfs-rt", "gtfsrt", ".pdf")):
             return r["url"]
     return None
 
@@ -275,7 +277,8 @@ def traiter(code, nom, slug_s, slug_rt, filtrer, maintenant, lignes, index_ligne
         zones.setdefault(cle_zone, {"n": parents.get(parent, nom_arret), "p": [pos], "m": set()})
 
     nos_trajets = {c[0] for c in candidats}
-    nos_routes = {rid for rid in routes}
+    nos_index = {trajets[t][0] for t in nos_trajets}
+    nos_routes = {rid for rid, i in routes.items() if i in nos_index}
     for a in alertes:
         if filtrer and not (set(a["trajets"]) & nos_trajets or set(a["routes"]) & nos_routes or set(a["arrets"]) & set(arrets)):
             continue
