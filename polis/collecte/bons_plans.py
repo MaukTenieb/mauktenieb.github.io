@@ -312,13 +312,18 @@ def hotels(l):
         v = o["v"]
         if v not in cles:
             d = get(f"{X}/search?" + urllib.parse.urlencode({"query": v, "location_type": "geo"}), essais=1)
-            lst = ((d or {}).get("result") or {}).get("list") or []
+            if not cles:
+                journal.append("xotelo, exemple de recherche : " + json.dumps(d, ensure_ascii=False)[:500])
+            res = (d or {}).get("result")
+            lst = res if isinstance(res, list) else ((res or {}).get("list") or (res or {}).get("results") or [])
             cles[v] = next((x.get("location_key") or x.get("key") for x in lst if x.get("location_key") or x.get("key")), None)
             time.sleep(0.4)
         lk = cles[v]
         if not lk:
             continue
         d = get(f"{X}/list?" + urllib.parse.urlencode({"location_key": lk, "limit": 30, "sort": "best_value"}), essais=1)
+        if n == 1:
+            journal.append("xotelo, exemple de liste : " + json.dumps(d, ensure_ascii=False)[:400])
         liste = [h for h in (((d or {}).get("result") or {}).get("list") or []) if (h.get("price_ranges") or {}).get("minimum")]
         liste.sort(key=lambda h: h["price_ranges"]["minimum"])
         best = None
