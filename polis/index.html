@@ -12,16 +12,86 @@
 </head>
 <body>
 <header>
-  <div class="date"><span class="greg" id="greg">—</span><span class="heure" id="heure">—</span><span class="rep" id="rep">—</span></div>
+  <div class="date"><span class="greg" id="greg">—</span><span class="heure" id="heure">—</span><span class="rep" id="rep">—</span><span class="meteo-mini" id="mini"></span></div>
   <nav aria-label="Rubriques">
-    <button data-v="transports" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11h14M8 21l1.5-3M16 21l-1.5-3" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="14.5" r="1.2" fill="currentColor"/><circle cx="15" cy="14.5" r="1.2" fill="currentColor"/></svg><span>Transports</span></button>
-    <button data-v="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2"/></svg><span>Agenda</span></button>
-    <button data-v="meteo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Météo</span></button>
-    <button data-v="soleil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2"/></svg><span>Soleil</span></button>
+    <button data-v="console" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Console</span></button>
+    <button data-v="planning"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg><span>Planning</span></button>
+    <button data-v="trajet"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg><span>Trajet</span></button>
+    <button data-v="transports"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21l1.5-3M16 21l-1.5-3"/></svg><span>Départs</span></button>
+    <button data-v="postits"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg><span>Post-its</span></button>
   </nav>
 </header>
 <main>
-<section id="transports" aria-labelledby="h-t">
+<section id="console" aria-labelledby="h-c">
+  <h2 id="h-c" class="cache">Console</h2>
+  <div class="tableau">
+    <div class="panneau p-ciel">
+      <div class="barre">
+        <select id="lieu" aria-label="Lieu de la météo et du soleil"></select>
+        <button class="ico" id="geo" aria-label="Ma position" title="Ma position"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg></button>
+      </div>
+      <div id="maint"><p class="vide">Chargement…</p></div>
+      <p class="soljour" id="soljour"></p>
+      <h3>Heure par heure</h3><div class="heures" id="heures"></div>
+      <h3>Quatre jours, Météo-France</h3><ul class="jours" id="j4"></ul>
+      <details><summary>Tendance à quinze jours</summary><ul class="jours" id="j14"></ul></details>
+      <details><summary>Soleil en détail <small class="rep" id="lieu-s"></small></summary>
+        <div class="ciel"><svg id="ciel" role="img" aria-label="Hauteur du soleil sur la journée"></svg></div>
+        <ul class="soleil" id="sol"></ul></details>
+      <p class="note">Prévisions Météo-France (AROME, ARPEGE), tendance par les modèles mixtes d'<a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : <a href="https://vigilance.meteofrance.fr/fr/haute-garonne">vigilance.meteofrance.fr</a>. Soleil calculé sur l'appareil.</p>
+    </div>
+    <div class="panneau p-aller">
+      <h3>Aller à</h3>
+      <form class="barre" id="aller-f"><input id="aller" type="search" placeholder="Adresse, lieu, arrêt" autocomplete="off" aria-label="Destination"><button class="ico plus" aria-label="Calculer l'itinéraire"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      <div class="recents" id="recents"></div>
+    </div>
+    <div class="panneau p-jour">
+      <div class="tete-p"><h3>Rendez-vous</h3><button class="ico" id="ajout" aria-label="Nouveau rendez-vous" title="Nouveau rendez-vous"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div id="ev"></div>
+    </div>
+    <div class="panneau p-notes">
+      <div class="tete-p"><h3>Post-its épinglés</h3><a class="lien" href="#postits">Tous</a></div>
+      <div class="notes" id="notes-pin"></div>
+    </div>
+  </div>
+</section>
+<section id="planning" hidden aria-labelledby="h-p">
+  <div class="cal-barre">
+    <h2 id="h-p" class="cal-titre"><span id="cal-t">—</span></h2>
+    <div class="cal-nav"><button class="ico" id="cal-prec" aria-label="Période précédente"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="cal-auj" class="btn">Aujourd'hui</button><button class="ico" id="cal-suiv" aria-label="Période suivante"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="seg" role="tablist" aria-label="Vue du planning"><button data-cv="jour">Jour</button><button data-cv="semaine">Semaine</button><button data-cv="mois">Mois</button><button data-cv="trimestre">3 mois</button><button data-cv="liste">Liste</button></div>
+    <button class="ico plus" id="cal-ajout" aria-label="Nouveau rendez-vous"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div id="cal"></div>
+  <div class="outils">
+    <label>Importer .ics<input type="file" id="imp" accept=".ics,text/calendar" hidden></label>
+    <button id="exp">Exporter .ics</button>
+    <button id="abo">Calendrier externe</button>
+  </div>
+  <p class="note" id="abo-etat"></p>
+</section>
+<section id="trajet" hidden aria-labelledby="h-tr">
+  <h2 id="h-tr">Trajet</h2>
+  <form id="tr-f" class="tr-f" autocomplete="off">
+    <div class="tr-champs">
+      <label class="tr-l"><span>De</span><input id="tr-de" type="search" placeholder="Ma position"></label>
+      <button type="button" class="ico" id="tr-inv" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
+      <label class="tr-l"><span>À</span><input id="tr-a" type="search" placeholder="Adresse, lieu, arrêt" required></label>
+    </div>
+    <ul class="sugg" id="tr-sugg" role="listbox"></ul>
+    <div class="tr-quand">
+      <div class="seg" id="tr-mode"><button type="button" data-q="now" aria-pressed="true">Maintenant</button><button type="button" data-q="dep">Partir à</button><button type="button" data-q="arr">Arriver à</button></div>
+      <input type="datetime-local" id="tr-t" hidden aria-label="Date et heure">
+    </div>
+    <div class="chips" id="tr-modes" aria-label="Modes acceptés">
+      <button type="button" data-m="SUBWAY" aria-pressed="true">Métro</button><button type="button" data-m="TRAM" aria-pressed="true">Tram</button><button type="button" data-m="BUS" aria-pressed="true">Bus</button><button type="button" data-m="RAIL" aria-pressed="true">Train</button><button type="button" data-m="COACH" aria-pressed="true">Car</button><button type="button" data-m="AERIAL_LIFT" aria-pressed="true">Téléphérique</button>
+    </div>
+    <button class="plus large">Chercher les trajets</button>
+  </form>
+  <div id="tr-res"></div>
+  <p class="note">Itinéraires : <a href="https://transitous.org/sources/">Transitous et ses sources</a> (Tisséo, SNCF, liO, OpenStreetMap). Adresses : <a href="https://adresse.data.gouv.fr/">Base Adresse Nationale</a>.</p>
+</section>
+<section id="transports" hidden aria-labelledby="h-t">
   <h2 id="h-t">Départs</h2>
   <div class="barre">
     <input id="q" type="search" placeholder="Arrêt ou gare" autocomplete="off" aria-label="Chercher un arrêt">
@@ -33,16 +103,11 @@
   <details id="perturb"><summary>Perturbations</summary><div id="alertes"></div></details>
   <p class="note" id="statut">Chargement des flux…</p>
 </section>
-<section id="agenda" hidden aria-labelledby="h-a">
-  <h2 id="h-a">Agenda</h2>
-  <div id="ev"></div>
-  <div class="outils">
-    <button class="plus" id="ajout">+ Rendez-vous</button>
-    <label>Importer .ics<input type="file" id="imp" accept=".ics,text/calendar" hidden></label>
-    <button id="exp">Exporter .ics</button>
-    <button id="abo">Calendrier externe</button>
-  </div>
-  <p class="note" id="abo-etat"></p>
+<section id="postits" hidden aria-labelledby="h-pi">
+  <div class="tete-p"><h2 id="h-pi">Post-its</h2><input id="pi-q" type="search" placeholder="Chercher" aria-label="Chercher dans les post-its"></div>
+  <form id="pi-f" class="pi-f"><textarea id="pi-t" rows="2" placeholder="Note" maxlength="4000" aria-label="Nouvelle note"></textarea>
+    <div class="pi-act"><div class="couleurs" id="pi-c" role="radiogroup" aria-label="Couleur"></div><button class="plus">Ajouter</button></div></form>
+  <div class="notes" id="notes"></div>
 </section>
 <dialog id="dlg"><form method="dialog" id="frm">
   <label>Titre<input name="t" required maxlength="140"></label>
@@ -58,29 +123,13 @@
   <p class="note" style="margin:0">Le calendrier se relit à chaque ouverture et toutes les quinze minutes. Mot de passe et adresse restent sur cet appareil.</p>
   <div class="act"><button type="button" class="sup" id="abo-sup">Retirer</button><button type="button" id="abo-ann">Annuler</button><button class="plus" value="ok">Relier</button></div>
 </form></dialog>
-<dialog id="dlg-iti" class="plein"><div class="iti-barre"><b>Itinéraire</b><button class="ico" id="iti-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+<dialog id="dlg-iti" class="plein"><div class="iti-barre"><b id="iti-titre">Itinéraire</b><button class="plus guide-btn" id="guider">Guider</button><button class="ico" id="iti-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
   <div id="iti-carte"></div><div id="iti-etapes"></div>
   <p class="note" style="padding:0 16px 16px">Itinéraires : <a href="https://transitous.org/sources/">Transitous et ses sources</a> (Tisséo, SNCF, liO, OpenStreetMap). Adresses : <a href="https://adresse.data.gouv.fr/">Base Adresse Nationale</a>. Contact : <a href="https://github.com/MaukTenieb">github.com/MaukTenieb</a>.</p>
 </dialog>
-<section id="meteo" hidden aria-labelledby="h-m">
-  <h2 id="h-m">Météo</h2>
-  <div class="barre">
-    <select id="lieu" aria-label="Lieu"></select>
-    <button class="ico" id="geo" aria-label="Ma position" title="Ma position"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg></button>
-  </div>
-  <div id="maint"><p class="vide">Chargement…</p></div>
-  <h3>Prochaines heures</h3><div class="heures" id="heures"></div>
-  <h3>Quatre jours, Météo-France</h3><ul class="jours" id="j4"></ul>
-  <h3>Tendance à quinze jours</h3><ul class="jours" id="j14"></ul>
-  <p class="note">Prévisions Météo-France (modèles AROME et ARPEGE), tendance au-delà de quatre jours par les modèles mixtes d'<a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance officielle : <a href="https://vigilance.meteofrance.fr/fr/haute-garonne">vigilance.meteofrance.fr</a>.</p>
-</section>
-<section id="soleil" hidden aria-labelledby="h-s">
-  <h2 id="h-s">Soleil <small class="rep" id="lieu-s"></small></h2>
-  <div class="ciel"><svg id="ciel" role="img" aria-label="Hauteur du soleil sur la journée"></svg></div>
-  <ul class="soleil" id="sol"></ul>
-  <p class="note">Heures calculées sur l'appareil pour le lieu choisi dans Météo (algorithme astronomique de référence, précision de l'ordre de la minute).</p>
-</section>
+
 </main>
 <script src="polis.js"></script>
+<script src="console.js"></script>
 </body>
 </html>

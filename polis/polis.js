@@ -27,10 +27,10 @@ function horloge(){
 }
 
 /* ---------- Navigation ---------- */
-const VUES=['transports','agenda','meteo','soleil'];
-function vue(){const v=VUES.includes(location.hash.slice(1))?location.hash.slice(1):'transports';
+const VUES=['console','planning','trajet','transports','postits'];
+function vue(){const v=VUES.includes(location.hash.slice(1))?location.hash.slice(1):'console';
   for(const n of VUES)$('#'+n).hidden=n!==v;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v))}
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
 addEventListener('hashchange',vue);
 
@@ -140,7 +140,7 @@ function occurrences(e,de,a){ // dates AAAA-MM-JJ dans [de,a]
     else if(R.FREQ==='MONTHLY')d.setMonth(d.getMonth()+pas);else if(R.FREQ==='YEARLY')d.setFullYear(d.getFullYear()+pas);else break}
   return res}
 function agenda(){
-  const auj=ymd(new Date()),fin=ymd(new Date(Date.now()+60*864e5)),par=new Map();
+  const auj=ymd(new Date()),fin=ymd(new Date(Date.now()+14*864e5)),par=new Map();
   for(const e of [...EV,...EXT])for(const k of occurrences(e,auj,fin)){if(!par.has(k))par.set(k,[]);par.get(k).push(e)}
   const cles=[...par.keys()].sort();if(!cles.includes(auj))cles.unshift(auj);
   const nomJ=k=>{const d=new Date(k+'T12:00'),r=k===auj?'Aujourd\'hui':k===ymd(new Date(Date.now()+864e5))?'Demain':'';
@@ -149,11 +149,11 @@ function agenda(){
     return `<h3 class="jour${k===auj?' auj':''}">${esc(nomJ(k))}</h3><ul class="ev">${l.map(e=>`<li><span class="h">${e.h?esc(e.h):'Journée'}${e.h2&&(!e.d2||e.d2===e.d)?`<small>→ ${esc(e.h2)}</small>`:''}</span>
       ${e.src?`<span class="ti">${esc(e.t||'Sans titre')}${e.l?`<small>${esc(e.l)}</small>`:''}</span>`:`<button class="ti" data-e="${esc(e.id)}">${esc(e.t)}${e.l?`<small>${esc(e.l)}</small>`:''}</button>`}
       <span class="src${e.src?' ext':''}" title="${e.src?'Calendrier externe':'Agenda Polis'}"></span>${e.l&&e.h?(t=>`<div class="trajet" id="tr-${esc(cleEv(e,t))}" data-k="${esc(e.id+'|'+t)}" tabindex="0" role="button" aria-label="Itinéraire détaillé"></div>`)(dateParis(k,e.h)):''}</li>`).join('')||'<li class="vide" style="display:block">Journée libre.</li>'}</ul>`}).join('');
-  trajetsAgenda();
+  trajetsAgenda();window.dispatchEvent(new Event('polis-agenda'));
 }
 const dlg=$('#dlg'),frm=$('#frm');let edite=null;
-function editer(e){edite=e;frm.reset();const n=new Date(Date.now()+36e5);
-  const v=e||{d:ymd(n),h:pad(new Date(n.toLocaleString('en-US',{timeZone:'Europe/Paris'})).getHours())+':00'};
+function editer(e,pre){edite=e;frm.reset();const n=new Date(Date.now()+36e5);
+  const v=e||pre||{d:ymd(n),h:pad(new Date(n.toLocaleString('en-US',{timeZone:'Europe/Paris'})).getHours())+':00'};
   for(const k of ['t','d','h','d2','h2','l','n'])frm.elements[k].value=v[k]||'';
   $('#sup').hidden=!e;dlg.showModal();frm.elements.t.focus()}
 $('#ajout').onclick=()=>editer(null);
@@ -207,10 +207,11 @@ async function position(){await PERM;return new Promise(ok=>{
 async function geocoder(txt){
   const k=sansAccent(txt);if(GEOC[k])return GEOC[k];
   let g=null;
-  try{const r=await (await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(txt)}&lat=43.6045&lon=1.444&limit=1`)).json();
-    const f=r.features?.[0];if(f&&f.properties.score>.45)g={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],n:f.properties.label}}catch(e){}
-  if(!g)try{const r=await (await fetch(`https://api.transitous.org/api/v1/geocode?text=${encodeURIComponent(txt)}&language=fr&place=43.6045,1.444`)).json();
-    if(r[0])g={lat:r[0].lat,lon:r[0].lon,n:r[0].name}}catch(e){}
+  const ban=async()=>{try{const r=await (await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(txt)}&lat=43.6045&lon=1.444&limit=1`)).json();
+    const f=r.features?.[0];if(f&&f.properties.score>.45)return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],n:f.properties.label}}catch(e){}return null};
+  const tra=async()=>{try{const r=await (await fetch(`https://api.transitous.org/api/v1/geocode?text=${encodeURIComponent(txt)}&language=fr&place=43.6045,1.444`)).json();
+    if(r[0])return{lat:r[0].lat,lon:r[0].lon,n:r[0].name}}catch(e){}return null};
+  g=/\d/.test(txt)?(await ban())||(await tra()):(await tra())||(await ban());
   if(g){GEOC[k]=g;garde('geocodes',GEOC)}return g}
 const METEO_IT={};
 async function pluie(lat,lon){ // [{t,mm,raf}] par heure, Météo-France
@@ -273,8 +274,9 @@ function chargerLeaflet(){return window.L?Promise.resolve():new Promise((ok,ko)=
   const s=document.createElement('script');s.src='lib/leaflet/leaflet.js';s.onload=ok;s.onerror=ko;document.head.append(s)})}
 function polyligne(p,prec){let i=0,la=0,lo=0;const f=10**(prec||6),o=[];
   while(i<p.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=p.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([la/f,lo/f])}return o}
+let ITI_COURANT=null;
 async function detail(cle){
-  const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;
+  const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;ITI_COURANT=r;
   $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers} correspondance${i.transfers>1?'s':''} · ${Math.round(marche(i)/60)} min à pied</p>
    <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
    <ol class="etapes">${i.legs.map(l=>{const d=Date.parse(l.startTime),a=Date.parse(l.endTime),rt=l.realTime?'<i class="rt"></i>':'<i></i>';
@@ -323,25 +325,35 @@ function icone(c,jour=1){const k=(WMO[c]||['','nuage'])[1],o=jour?1:.45;
 const fleche=d=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="transform:rotate(${d+180}deg);vertical-align:-3px"><path d="M12 3l5 14-5-3-5 3z" fill="currentColor"/></svg>`;
 const nf=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const OM='https://api.open-meteo.com/v1/forecast?timezone=Europe%2FParis&';
+const essai=(u,ms=9000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw r.status;return r.json()})};
 async function meteo(){
-  const [n,la,lo]=LIEU;$('#lieu-s').textContent=n;
+  const [n,la,lo]=LIEU;$('#lieu-s').textContent=n;let cache=null;
   try{
     const q=`latitude=${la}&longitude=${lo}`;
-    const [a,b]=await Promise.all([fetch(`${OM}${q}&models=meteofrance_seamless&forecast_days=4&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,precipitation,weather_code,wind_gusts_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max`).then(r=>r.json()),
-      fetch(`${OM}${q}&forecast_days=16&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max`).then(r=>r.json())]);
+    let a,b;
+    try{[a,b]=await Promise.all([essai(`${OM}${q}&models=meteofrance_seamless&forecast_days=4&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,precipitation,weather_code,wind_gusts_10m,is_day,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max`),
+      essai(`${OM}${q}&forecast_days=16&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max`)]);garde('meteo-cache',{n,a,b,t:Date.now()})}
+    catch(e){const c=garde('meteo-cache');if(!c||c.n!==n)throw e;[a,b]=[c.a,c.b];cache=c.t}
     const c=a.current,w=WMO[c.weather_code]||['—'];
     $('#maint').innerHTML=`<div class="maint">${icone(c.weather_code,c.is_day)}<span class="tbig">${Math.round(c.temperature_2m)}°</span><span>${esc(w[0])}, ressenti ${Math.round(c.apparent_temperature)}°</span></div>
      <div class="grille"><div><small>Vent</small><b>${fleche(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/h</b></div><div><small>Rafales</small><b>${Math.round(c.wind_gusts_10m)} km/h</b></div>
      <div><small>Précipitations</small><b>${nf(c.precipitation)} mm</b></div><div><small>Humidité</small><b>${c.relative_humidity_2m} %</b></div>
      <div><small>Nuages</small><b>${c.cloud_cover} %</b></div><div><small>Pression</small><b>${Math.round(c.pressure_msl)} hPa</b></div></div>
-     <p class="note">${esc(n)}, relevé modélisé de ${esc(c.time.slice(11))}</p>`;
+     <p class="note">${esc(n)}, relevé modélisé de ${esc(c.time.slice(11))}${cache?` · service météo injoignable : dernier relevé reçu à ${esc(hm(cache))}`:''}</p>`;
+    window.METEO_C={c,n};window.dispatchEvent(new CustomEvent('polis-meteo',{detail:{c,n}}));
     const h=a.hourly,i0=Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)));
-    $('#heures').innerHTML=h.time.slice(i0,i0+36).map((t,k)=>{const i=i0+k;return `<div><small>${t.slice(11,13)} h</small>${icone(h.weather_code[i],h.is_day[i])}<b>${Math.round(h.temperature_2m[i])}°</b><small>${h.precipitation[i]>0?nf(h.precipitation[i])+' mm':'&nbsp;'}</small></div>`}).join('');
+    const mid=new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Paris'})+'T12:00:00'),sol=[];
+    for(const d of [0,1]){const o=heures(new Date(+mid+d*864e5),la,lo);if(o.lever)sol.push(['lever',o.lever[0]],['coucher',o.lever[1]])}
+    const tuiles=[];
+    h.time.slice(i0,i0+36).forEach((t,k)=>{const i=i0+k,d0=new Date(t+':00').getTime();
+      for(const [nm,x] of sol)if(x>=d0&&x<d0+36e5)tuiles.push(`<div class="sol-t"><small>${esc(hm(x))}</small><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 28h28" stroke="var(--mute)" stroke-width="2"/><path d="M11 28a9 9 0 0 1 18 0" fill="var(--brique)"/><path d="M20 ${nm==='lever'?'14l-4 4M20 14l4 4M20 14v-8':'6l-4 4M20 6l4 4M20 6v8'}" stroke="var(--brique)" stroke-width="2" fill="none"/></svg><b>${nm}</b><small>&nbsp;</small></div>`);
+      tuiles.push(`<div><small>${t.slice(11,13)} h</small>${icone(h.weather_code[i],h.is_day[i])}<b>${Math.round(h.temperature_2m[i])}°</b><small class="nua">${h.cloud_cover?h.cloud_cover[i]+' % nuages':''}</small><small>${h.precipitation[i]>0?nf(h.precipitation[i])+' mm':'&nbsp;'}</small></div>`)});
+    $('#heures').innerHTML=tuiles.join('');
     const jour=(t,i)=>i===0?'Aujourd\'hui':i===1?'Demain':new Date(t+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});
     const rangJ=(d,i,t,pr)=>`<li><span>${esc(jour(t,i))}</span>${icone(d.weather_code[i])}<div><small>${esc((WMO[d.weather_code[i]]||['—'])[0])}</small><small>${d.precipitation_sum[i]>0?' · '+nf(d.precipitation_sum[i])+' mm':''}${pr!=null?' · '+pr+' %':''} · rafales ${Math.round(d.wind_gusts_10m_max[i])} km/h</small></div><span class="t">${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></span></li>`;
     $('#j4').innerHTML=a.daily.time.slice(0,4).map((t,i)=>rangJ(a.daily,i,t)).join('');
     $('#j14').innerHTML=b.daily.time.map((t,i)=>i<4?'':rangJ(b.daily,i,t,b.daily.precipitation_probability_max[i])).join('');
-  }catch(e){$('#maint').innerHTML='<p class="vide">Météo indisponible pour le moment.</p>'}
+  }catch(e){$('#maint').innerHTML='<p class="vide">Service météo injoignable : nouvel essai dans une minute.</p>';setTimeout(meteo,6e4)}
 }
 
 /* ---------- Soleil (formules de Meeus, d'après SunCalc, licence BSD) ---------- */
@@ -397,5 +409,7 @@ chargerIndex();setInterval(()=>{if(!document.hidden)chargerIndex()},3e5);
 navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')navigator.geolocation.getCurrentPosition(x=>{pos=[x.coords.latitude,x.coords.longitude];if(!$('#q').value&&!arretOuvert)recherche()},()=>{},{maximumAge:6e4})}).catch(()=>{});
 meteo();setInterval(meteo,9e5);
 soleil();setInterval(soleil,6e4);
-agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#agenda').hidden||innerWidth>=1100)agenda()},12e4);
+agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#console').hidden)agenda()},12e4);
+window.P={$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
+window.dispatchEvent(new Event('polis-pret'));
 }

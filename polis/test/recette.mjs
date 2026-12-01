@@ -47,7 +47,8 @@ for (const [t, th] of [[[390, 844], "light"], [[200, 260], "light"], [[1440, 900
 // 2. Météo réelle
 for (const [t, th] of [[[390, 844], "light"], [[390, 844], "dark"], [[200, 260], "light"]])
   await cas("meteo", async (p, m) => {
-    await p.goto(SITE + "#meteo"); await p.waitForSelector("#maint .tbig", { timeout: 30000 });
+    await p.goto(SITE + "#console"); await p.waitForSelector("#maint .tbig", { timeout: 45000 });
+    m.entete = await p.textContent("#mini"); m.soljour = await p.textContent("#soljour");
     m.temperature = await p.textContent("#maint .tbig");
     m.heures = await p.locator("#heures > div").count();
     m.jours_meteo_france = await p.locator("#j4 li").count();
@@ -57,7 +58,7 @@ for (const [t, th] of [[[390, 844], "light"], [[390, 844], "dark"], [[200, 260],
 
 // 3. Soleil et dates
 await cas("soleil", async (p, m) => {
-  await p.goto(SITE + "#soleil"); await p.waitForSelector("#sol li", { timeout: 10000 });
+  await p.goto(SITE + "#console"); await p.click(".p-ciel details:nth-of-type(2) summary"); await p.waitForSelector("#sol li", { timeout: 10000 });
   m.lignes = await p.locator("#sol li").count();
   m.lever = await p.locator("#sol li").nth(3).textContent();
   m.date_greg = await p.textContent("#greg"); m.date_rep = await p.textContent("#rep");
@@ -74,7 +75,7 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
         { id: "r1", t: "Concert", d, h, l: "Odyssud, Blagnac" },
         { id: "r2", t: "Rendez-vous", d, h, l: "Gare Matabiau, Toulouse" }]));
     }, [j, heure(rdv)]);
-    await p.goto(SITE + "#agenda");
+    await p.goto(SITE + "#console");
     await p.waitForFunction(() => { const t = [...document.querySelectorAll(".trajet")]; return t.length === 2 && t.every(x => x.dataset.ok !== undefined && !x.textContent.includes("Calcul")); }, null, { timeout: 90000 });
     m.resumes = (await p.locator(".trajet").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
     if (!m.resumes.every(s => s.includes("De ta position"))) throw new Error("départ GPS absent : " + m.resumes.join(" | "));
@@ -85,6 +86,33 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     m.traces_carte = await p.locator("#iti-carte path.leaflet-interactive").count();
     m.tuiles = await p.locator("#iti-carte img.leaflet-tile-loaded").count();
   }, t, th);
+
+// 5. Planning : cinq vues
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
+  await cas("planning", async (p, m) => {
+    await p.addInitScript(() => { if (!localStorage.getItem("polis.agenda")) localStorage.setItem("polis.agenda", JSON.stringify([{ id: "x", t: "Essai", d: new Date().toLocaleDateString("en-CA"), h: "20:00", h2: "21:00", l: "Capitole, Toulouse" }])); });
+    await p.goto(SITE + "#planning");
+    for (const v of ["jour", "semaine", "mois", "trimestre", "liste"]) { await p.click(`[data-cv="${v}"]`); await p.waitForTimeout(300); m[v] = await p.locator("#cal [data-ev]").count(); }
+    await p.click('[data-cv="semaine"]');
+  }, t, th);
+
+// 6. Trajet libre réel : suggestions, options, guidage
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
+  await cas("trajet", async (p, m) => {
+    await p.goto(SITE + "#trajet"); await p.fill("#tr-a", "Gare Matabiau");
+    await p.waitForSelector("#tr-sugg button", { timeout: 15000 }); m.suggestions = await p.locator("#tr-sugg button").allTextContents();
+    await p.locator("#tr-sugg button").first().click();
+    await p.waitForSelector(".option", { timeout: 45000 }); m.options = (await p.locator(".option").allTextContents()).map(s => s.replace(/\s+/g, " ").trim()).slice(0, 4);
+    await p.locator(".option").first().click(); await p.waitForSelector(".etapes li", { timeout: 15000 });
+    await p.click("#guider"); await p.waitForSelector("#guide .g-ins", { timeout: 15000 }); await p.waitForTimeout(3000);
+    m.guidage = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
+  }, t, th);
+
+// 7. Post-its
+await cas("postits", async (p, m) => {
+  await p.goto(SITE + "#postits"); await p.fill("#pi-t", "Note d'essai"); await p.click("#pi-f .plus");
+  await p.locator(".pi .n-pin").first().click(); await p.goto(SITE + "#console"); m.epinglees = await p.locator("#notes-pin .pi").count();
+});
 
 rapport.fin = new Date().toISOString();
 rapport.bilan = rapport.cas.map(c => `${c.ok && !c.erreurs.length ? "OK " : "KO "}${c.nom} ${c.taille} ${c.theme}`);
