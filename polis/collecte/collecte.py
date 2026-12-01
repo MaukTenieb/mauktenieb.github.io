@@ -345,7 +345,9 @@ def main():
     for nom_s, url in [("transitous", "https://api.transitous.org/api/v1/geocode?text=Capitole%20Toulouse"),
                        ("adresse", "https://api-adresse.data.gouv.fr/search/?q=Capitole%20Toulouse&limit=1"),
                        ("open-meteo", "https://api.open-meteo.com/v1/forecast?latitude=43.6&longitude=1.44&current=temperature_2m"),
-                       ("site-polis", "https://mauktenieb.github.io/polis/polis.js")]:
+                       ("site-polis", "https://mauktenieb.github.io/polis/polis.js"),
+                       ("google-agenda", "https://calendar.google.com/calendar/ical/fr.french%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+                       ("tisseo-rt-direct", "https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb")]:
         try:
             req = urllib.request.Request(url, headers={**UA, "Origin": "https://mauktenieb.github.io"})
             with urllib.request.urlopen(req, timeout=20) as r:
