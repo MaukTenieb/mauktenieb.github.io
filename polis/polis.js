@@ -49,8 +49,9 @@ const RESEAU={T:'Tisséo',S:'SNCF',L:'liO'};
 let IDX=null,ALERTES=[],arretOuvert=null,tArret=null,pos=null;
 const v=()=>'?v='+Math.floor(Date.now()/6e4);
 async function json(u){const r=await fetch(DONNEES+u+v());if(!r.ok)throw r.status;return r.json()}
-async function chargerIndex(){
-  try{IDX=await json('index.json');IDX.zones.forEach(z=>z.s=sansAccent(z[2]));
+let IDXt=0;
+async function chargerIndex(){ // index des arrêts : 80 Ko compressés, relu toutes les 30 min ; alertes et état : toutes les 5 min
+  try{if(!IDX||Date.now()-IDXt>18e5){IDX=await json('index.json');IDX.zones.forEach(z=>z.s=sansAccent(z[2]));IDXt=Date.now()}
     const a=await json('alertes.json');ALERTES=a.a;majStatut();recherche();if(arretOuvert)ouvrir(arretOuvert,false);alertes()}
   catch(e){$('#statut').textContent='Flux indisponibles pour le moment ; nouvel essai dans une minute.';setTimeout(chargerIndex,6e4)}
 }
@@ -92,7 +93,7 @@ async function ouvrir(id,haut){
   $('#fav').onclick=()=>{let f=garde('favoris')||[];f=f.includes(id)?f.filter(x=>x!==id):[id,...f];garde('favoris',f);ouvrir(id,false)};
   alertes(lignesIci);favs();
   if(haut)$('#arret').scrollIntoView({block:'nearest'});
-  tArret=setTimeout(()=>arretOuvert===id&&ouvrir(id,false),3e4);
+  tArret=setTimeout(()=>arretOuvert===id&&!document.hidden&&ouvrir(id,false),6e4);
 }
 function alertes(lignesIci){
   const now=Date.now()/1e3;
@@ -384,7 +385,7 @@ new ResizeObserver(dessinCiel).observe($('#ciel'));
 
 /* ---------- Démarrage ---------- */
 selLieu();vue();horloge();setInterval(horloge,15e3);
-chargerIndex();setInterval(chargerIndex,3e5);
+chargerIndex();setInterval(()=>{if(!document.hidden)chargerIndex()},3e5);
 navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')navigator.geolocation.getCurrentPosition(x=>{pos=[x.coords.latitude,x.coords.longitude];if(!$('#q').value&&!arretOuvert)recherche()},()=>{},{maximumAge:6e4})}).catch(()=>{});
 meteo();setInterval(meteo,9e5);
 soleil();setInterval(soleil,6e4);
