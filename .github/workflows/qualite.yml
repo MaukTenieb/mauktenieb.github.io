@@ -23,7 +23,7 @@ jobs:
         run: |
           npx -y impeccable@4.8.2 telemetry off >/dev/null 2>&1 || true
           npx -y impeccable@4.8.2 detect . --github || true
-      - uses: lycheeverse/lychee-action@v2
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: --no-progress --offline --root-dir . './**/*.html'
           fail: false
