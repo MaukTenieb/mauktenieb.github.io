@@ -198,8 +198,8 @@ async function externe(){const u=garde('abonnement'),mdp=garde('agenda-cle'),eta
 // Calcul : Transitous (MOTIS 2, données Tisséo, SNCF, liO, OpenStreetMap). Adresses : Base Adresse Nationale.
 const MARGE=5*60,TRAJETS=new Map(),GEOC=garde('geocodes')||{};
 let ICI=null,ICIt=0,suivi=null,GPS_OK=false;
-navigator.permissions?.query({name:'geolocation'}).then(p=>{GPS_OK=p.state==='granted';p.onchange=()=>{GPS_OK=p.state==='granted'}}).catch(()=>{});
-function position(){return new Promise(ok=>{
+const PERM=(navigator.permissions?.query({name:'geolocation'})||Promise.reject()).then(p=>{GPS_OK=p.state==='granted';p.onchange=()=>{GPS_OK=p.state==='granted'}}).catch(()=>{});
+async function position(){await PERM;return new Promise(ok=>{
   if(ICI&&Date.now()-ICIt<6e4)return ok(ICI);
   if(!navigator.geolocation)return ok(null);
   if(!GPS_OK)return ok(null);
@@ -243,14 +243,14 @@ async function planifier(ev,quand){ // quand : instant d'arrivée voulu (ms)
   TRAJETS.set(cle,res);return res}
 const MODEP={WALK:'pied',BUS:'bus',COACH:'car',TRAM:'tram',SUBWAY:'metro',AERIAL_LIFT:'cable',FUNICULAR:'funi'};
 const pictoLeg=m=>m==='WALK'?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/></svg>':picto(MODEP[m]||(/RAIL|SUBURBAN|LONG|HIGHSPEED|NIGHT/.test(m)?'train':'bus'));
-function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg('WALK')}${Math.round(l.duration/60)}</span>`;
+function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg('WALK')}${Math.round(l.duration/60)} min</span>`;
   const c=hex(l.routeColor)||'var(--ink)',t=hex(l.routeTextColor)||'#fff';
   return `<span class="badge" style="background:${c};color:${t}">${pictoLeg(l.mode)}${esc(l.routeShortName||l.displayName||'')}</span>`}
 function resume(res){
   if(res.err)return `<p class="iti-err">${esc(res.err)}</p>`;const i=res.it;if(!i)return '<p class="iti-err">Zéro trajet en transports en commun pour cet horaire.</p>';
   const dep=Date.parse(i.startTime),arr=Date.parse(i.endTime),dans=Math.round((dep-Date.now())/6e4),retard=arr>res.arrivee+6e4;
   const legs=i.legs.filter(l=>!(l.mode==='WALK'&&l.duration<60));
-  return `<div class="iti-l1"><b>${dans<=0?'Partir maintenant':dans<90?`Partir dans ${dans} min`:'Partir à '+esc(hm(dep))}</b><span>${esc(hm(dep))} → ${esc(hm(arr))}${retard?' <em>retard</em>':''}</span></div>
+  return `<div class="iti-l1"><b>${dans<=0?'Partir maintenant':dans<90?`Partir dans ${dans} min`:'Partir à '+esc(hm(dep))}</b><span>${dans>0&&dans<90?esc(hm(dep))+' · ':''}arrivée ${esc(hm(arr))}${retard?' <em>en retard</em>':''}</span></div>
    <div class="iti-l2">${legs.map(pastilleLeg).join('<span class="sep">›</span>')}</div>
    <p class="iti-dest">${res.gps?'De ta position':'De '+esc(LIEU[0])} à ${esc(res.dest.n)}</p>
    ${res.ciel?`<p class="iti-met">${res.ciel.mm>=.2?`Pluie prévue (${res.ciel.mm.toLocaleString('fr-FR')} mm/h)`:''}${res.ciel.mm>=.2&&res.ciel.raf>=55?', ':''}${res.ciel.raf>=55?`rafales à ${Math.round(res.ciel.raf)} km/h`:''}${res.mauvais?' : trajet avec le moins de marche':''}</p>`:''}`}
@@ -259,9 +259,9 @@ async function trajetsAgenda(){
   for(const e of [...EV,...EXT]){if(!e.l||!e.h)continue;
     for(const k of occurrences(e,ymd(new Date()),ymd(new Date(fin)))){const t=dateParis(k,e.h);if(t>now+MARGE*1e3&&t<fin)list.push([e,t])}}
   list.sort((a,b)=>a[1]-b[1]);
-  for(const [e,t] of list.slice(0,5)){const n=document.getElementById('tr-'+cleEv(e,t));if(!n)continue;
+  await Promise.all(list.slice(0,5).map(async([e,t])=>{const n=document.getElementById('tr-'+cleEv(e,t));if(!n)return;
     if(!n.innerHTML)n.innerHTML='<p class="iti-err pouls">Calcul de l\'itinéraire…</p>';
-    const r=await planifier(e,t);const m=document.getElementById('tr-'+cleEv(e,t));if(m){m.innerHTML=resume(r);m.dataset.ok=r.it?'1':''}}}
+    const r=await planifier(e,t);const m=document.getElementById('tr-'+cleEv(e,t));if(m){m.innerHTML=resume(r);m.dataset.ok=r.it?'1':''}}))}
 const cleEv=(e,t)=>(e.id||'x').replace(/[^\w-]/g,'')+'-'+t;
 function dateParis(k,h){ // AAAA-MM-JJ + HH:MM à Paris → ms
   const [y,mo,d]=k.split('-').map(Number),[hh,mm]=h.split(':').map(Number),g=Date.UTC(y,mo-1,d,hh,mm);

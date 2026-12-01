@@ -75,8 +75,10 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
         { id: "r2", t: "Rendez-vous", d, h, l: "Gare Matabiau, Toulouse" }]));
     }, [j, heure(rdv)]);
     await p.goto(SITE + "#agenda");
-    await p.waitForSelector('.trajet[data-ok="1"]', { timeout: 60000 });
-    m.resumes = await p.locator(".trajet").allTextContents();
+    await p.waitForFunction(() => { const t = [...document.querySelectorAll(".trajet")]; return t.length === 2 && t.every(x => x.dataset.ok !== undefined && !x.textContent.includes("Calcul")); }, null, { timeout: 90000 });
+    m.resumes = (await p.locator(".trajet").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
+    if (!m.resumes.every(s => s.includes("De ta position"))) throw new Error("départ GPS absent : " + m.resumes.join(" | "));
+    if (await p.locator('.trajet[data-ok="1"]').count() < 2) throw new Error("itinéraire manquant");
     await p.locator('.trajet[data-ok="1"]').first().click();
     await p.waitForSelector(".etapes li", { timeout: 15000 }); await p.waitForTimeout(2500);
     m.etapes = await p.locator(".etapes li").allTextContents();
