@@ -128,8 +128,8 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     m.maintenant = await verif("now");
     const bornes = m.maintenant.filter(o => o.min > 20 + o.km / 4.5 * 60 * 1.6);
     if (bornes.length) throw new Error("durée aberrante : " + JSON.stringify(bornes));
-    const cible = new Date(Date.now() + 2 * 3600e3); cible.setMinutes(0, 0, 0);
-    const loc = new Date(cible.getTime() - cible.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+    const { loc, ms } = await p.evaluate(() => { const d = new Date(Date.now() + 2 * 3600e3); d.setMinutes(0, 0, 0); return { loc: new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), ms: d.getTime() }; });
+    const cible = new Date(ms); m.cible = loc;
     const attendre = async () => { await p.waitForFunction(() => !document.querySelector("#tr-res .pouls"), null, { timeout: 60000 }); const e = await p.locator("#tr-res [data-err]").getAttribute("data-err").catch(() => null); if (e !== null) throw new Error("service : " + e); };
     await p.click('[data-q="arr"]'); await p.fill("#tr-t", loc); await p.click("#tr-f .large"); await attendre();
     m.arriver = await verif("arr");
