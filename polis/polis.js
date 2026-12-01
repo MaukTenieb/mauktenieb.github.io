@@ -175,16 +175,24 @@ $('#exp').onclick=()=>{const s=v=>String(v||'').replace(/([,;\\])/g,'\\$1').repl
     'SUMMARY:'+s(e.t),...(e.l?['LOCATION:'+s(e.l)]:[]),...(e.n?['DESCRIPTION:'+s(e.n)]:[]),...(e.r?['RRULE:'+e.r]:[]),'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/calendar'}));a.download='agenda-polis.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 const dAbo=$('#dlg-abo'),fAbo=$('#frm-abo');
-$('#abo').onclick=()=>{fAbo.elements.u.value=garde('abonnement')||'';dAbo.showModal()};
+$('#abo').onclick=()=>{fAbo.elements.u.value=garde('abonnement')||'';fAbo.elements.k.value=garde('agenda-cle')||'';dAbo.showModal()};
 $('#abo-ann').onclick=()=>dAbo.close();
-$('#abo-sup').onclick=()=>{garde('abonnement','');EXT=[];dAbo.close();$('#abo-etat').textContent='';agenda()};
-fAbo.onsubmit=x=>{x.preventDefault();const u=fAbo.elements.u.value.trim().replace(/^webcal:/,'https:');
+$('#abo-sup').onclick=()=>{garde('abonnement','');garde('agenda-cle','');EXT=[];dAbo.close();$('#abo-etat').textContent='';agenda()};
+fAbo.onsubmit=x=>{x.preventDefault();garde('agenda-cle',fAbo.elements.k.value);const u=fAbo.elements.u.value.trim().replace(/^webcal:/,'https:');
+  if(!u){garde('abonnement','');dAbo.close();externe();return}
   try{if(new URL(u).protocol!=='https:')throw 0}catch(e){$('#abo-etat').textContent='Adresse refusée : seules les adresses https:// sont acceptées.';dAbo.close();return}
   garde('abonnement',u);dAbo.close();externe()};
-async function externe(){const u=garde('abonnement');if(!u){$('#abo-etat').textContent='';return}
-  try{const r=await fetch(u);if(!r.ok)throw 0;EXT=lireIcs(await r.text(),'ext');$('#abo-etat').textContent=`Calendrier externe relu à ${hm(new Date())} : ${EXT.length} évènements.`}
-  catch(e){$('#abo-etat').textContent='Le serveur de ce calendrier refuse la lecture depuis une page web. Exporte-le en .ics depuis le service, puis importe le fichier.'}
-  agenda()}
+async function dechiffrer(o,mdp){ // AES-256-GCM, clé PBKDF2-SHA-256 : symétrique de collecte/agenda.mjs
+  const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),enc=new TextEncoder();
+  const base=await crypto.subtle.importKey('raw',enc.encode(mdp),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(o.s),iterations:o.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},k,b(o.c)))}
+async function externe(){const u=garde('abonnement'),mdp=garde('agenda-cle'),etat=[];EXT=[];
+  if(mdp){try{const o=await json('agenda.chiffre.json');EXT=lireIcs(await dechiffrer(o,mdp),'ext');etat.push(`Agenda Google relu à ${hm(o.g*1e3)} : ${EXT.length} évènements.`)}
+    catch(e){etat.push(e===404?'Agenda Google : relais en attente de sa première lecture.':'Agenda Google : mot de passe à vérifier.')}}
+  if(u){try{const r=await fetch(u);if(!r.ok)throw 0;const l=lireIcs(await r.text(),'ext');EXT=EXT.concat(l);etat.push(`Calendrier externe relu à ${hm(new Date())} : ${l.length} évènements.`)}
+    catch(e){etat.push('Ce serveur de calendrier réserve sa lecture aux applis installées : exporte-le en .ics, puis importe le fichier.')}}
+  $('#abo-etat').textContent=etat.join(' ');agenda()}
 
 /* ---------- Itinéraires : position, géocodage, calcul, météo ---------- */
 // Calcul : Transitous (MOTIS 2, données Tisséo, SNCF, liO, OpenStreetMap). Adresses : Base Adresse Nationale.

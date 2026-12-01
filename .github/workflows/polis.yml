@@ -37,6 +37,11 @@ jobs:
         env: {POLIS_CACHE: cache, POLIS_SORTIE: sortie}
         run: python polis/collecte/collecte.py 2>&1 | tee -a sortie/journal.txt
         shell: bash -o pipefail {0}
+      - name: Agenda chiffré
+        continue-on-error: true
+        env: {POLIS_ICAL: '${{ secrets.POLIS_ICAL }}', POLIS_CLE: '${{ secrets.POLIS_CLE }}', POLIS_SORTIE: sortie}
+        run: node polis/collecte/agenda.mjs 2>&1 | tee -a sortie/journal.txt
+        shell: bash -o pipefail {0}
       - name: Publication sur polis-donnees
         if: always()
         shell: bash
