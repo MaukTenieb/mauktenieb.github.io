@@ -42,24 +42,20 @@ def zone(pays):
 
 def ryanair():
     auj = dt.date.today()
-    base = {
-        "departureAirportIataCode": "TLS", "market": "fr-fr", "adultPaxCount": 1,
-        "outboundDepartureDateFrom": (auj + dt.timedelta(days=2)).isoformat(),
-        "outboundDepartureDateTo": (auj + dt.timedelta(days=60)).isoformat(),
-        "inboundDepartureDateFrom": (auj + dt.timedelta(days=4)).isoformat(),
-        "inboundDepartureDateTo": (auj + dt.timedelta(days=67)).isoformat(),
-        "outboundDepartureTimeFrom": "00:00", "outboundDepartureTimeTo": "23:59",
-        "inboundDepartureTimeFrom": "00:00", "inboundDepartureTimeTo": "23:59",
-    }
-    d = None
-    for q in ({**base, "durationFrom": 2, "durationTo": 7, "limit": 100}, {**base, "durationFrom": 2, "durationTo": 7}, base,
-              {k: v for k, v in base.items() if "Time" not in k}):
-        d = get("https://services-api.ryanair.com/farfnd/v4/roundTripFares?" + urllib.parse.urlencode(q), essais=1)
-        if d:
-            journal.append(f"ryanair : {len(d.get('fares') or [])} tarifs avec {sorted(q)}")
-            if d.get("fares"):
-                journal.append("ryanair, exemple d'aéroport : " + json.dumps(d["fares"][0]["outbound"]["arrivalAirport"], ensure_ascii=False)[:300])
-            break
+    fenetres, d = [], None
+    for k in range(6):  # six fenêtres de deux semaines : l'API rend les huit destinations les moins chères de chaque fenêtre
+        o1, o2 = auj + dt.timedelta(days=2 + 14 * k), auj + dt.timedelta(days=15 + 14 * k)
+        q = {"departureAirportIataCode": "TLS", "market": "fr-fr", "adultPaxCount": 1,
+             "outboundDepartureDateFrom": o1.isoformat(), "outboundDepartureDateTo": o2.isoformat(),
+             "inboundDepartureDateFrom": (o1 + dt.timedelta(days=2)).isoformat(), "inboundDepartureDateTo": (o2 + dt.timedelta(days=7)).isoformat(),
+             "outboundDepartureTimeFrom": "00:00", "outboundDepartureTimeTo": "23:59", "inboundDepartureTimeFrom": "00:00", "inboundDepartureTimeTo": "23:59",
+             "durationFrom": 2, "durationTo": 7}
+        r = get("https://services-api.ryanair.com/farfnd/v4/roundTripFares?" + urllib.parse.urlencode(q), essais=1)
+        if isinstance(r, dict) and isinstance(r.get("fares"), list):
+            fenetres += r["fares"]
+        time.sleep(0.5)
+    journal.append(f"ryanair : {len(fenetres)} tarifs sur six fenêtres")
+    d = {"fares": fenetres} if fenetres else None
     if not d:
         return
     fares = d.get("fares") if isinstance(d, dict) else None
