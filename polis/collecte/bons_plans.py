@@ -25,7 +25,12 @@ def get(url, essais=2):
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception as e:  # noqa: BLE001
-            err = f"{type(e).__name__}: {e}"
+            corps = ""
+            try:
+                corps = e.read().decode("utf-8", "replace")[:300]  # type: ignore[attr-defined]
+            except Exception:  # noqa: BLE001
+                pass
+            err = f"{type(e).__name__}: {e} {corps}".strip()
             time.sleep(2 + 3 * n)
     journal.append(f"échec {url.split('?')[0]} : {err}")
     return None
@@ -37,15 +42,21 @@ def zone(pays):
 
 def ryanair():
     auj = dt.date.today()
-    q = {
-        "departureAirportIataCode": "TLS", "market": "fr-fr", "language": "fr", "currency": "EUR", "adultPaxCount": 1,
+    base = {
+        "departureAirportIataCode": "TLS", "market": "fr-fr", "adultPaxCount": 1,
         "outboundDepartureDateFrom": (auj + dt.timedelta(days=2)).isoformat(),
-        "outboundDepartureDateTo": (auj + dt.timedelta(days=90)).isoformat(),
+        "outboundDepartureDateTo": (auj + dt.timedelta(days=60)).isoformat(),
         "inboundDepartureDateFrom": (auj + dt.timedelta(days=4)).isoformat(),
-        "inboundDepartureDateTo": (auj + dt.timedelta(days=97)).isoformat(),
-        "durationFrom": 2, "durationTo": 7, "limit": 200, "offset": 0,
+        "inboundDepartureDateTo": (auj + dt.timedelta(days=67)).isoformat(),
+        "outboundDepartureTimeFrom": "00:00", "outboundDepartureTimeTo": "23:59",
+        "inboundDepartureTimeFrom": "00:00", "inboundDepartureTimeTo": "23:59",
     }
-    d = get("https://services-api.ryanair.com/farfnd/v4/roundTripFares?" + urllib.parse.urlencode(q))
+    d = None
+    for q in ({**base, "durationFrom": 2, "durationTo": 7}, base,
+              {k: v for k, v in base.items() if "Time" not in k}):
+        d = get("https://services-api.ryanair.com/farfnd/v4/roundTripFares?" + urllib.parse.urlencode(q), essais=1)
+        if d:
+            break
     if not d:
         return
     fares = d.get("fares") if isinstance(d, dict) else None
