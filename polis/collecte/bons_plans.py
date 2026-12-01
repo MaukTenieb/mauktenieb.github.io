@@ -295,12 +295,10 @@ def geo_tripadvisor(l):
     paires = {(o["v"], (o.get("p") or "").upper()) for o in l[:80] if o["z"] != "forfait" and o.get("p")}
     if not paires:
         return {}
-    vals = " ".join('("%s" "%s")' % (v.replace('"', ''), p) for v, p in paires)
-    q = """SELECT ?n ?cc ?ta ?pop WHERE { VALUES (?n ?cc) { %s }
-      ?c wdt:P3134 ?ta ; wdt:P17/wdt:P297 ?cc .
-      { ?c rdfs:label ?l FILTER(LANG(?l) = "fr") } UNION { ?c rdfs:label ?l FILTER(LANG(?l) = "en") }
-      FILTER(STR(?l) = ?n)
-      OPTIONAL { ?c wdt:P1082 ?pop } }""" % vals
+    vals = " ".join('("%s"@%s "%s")' % (v.replace('"', ''), lg, p) for v, p in paires for lg in ("fr", "en"))
+    q = """SELECT ?n ?cc ?ta ?pop WHERE { VALUES (?l ?cc) { %s }
+      ?c rdfs:label ?l ; wdt:P3134 ?ta ; wdt:P17 ?pays . ?pays wdt:P297 ?cc .
+      BIND(STR(?l) AS ?n) OPTIONAL { ?c wdt:P1082 ?pop } }""" % vals
     try:
         req = urllib.request.Request("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": q, "format": "json"}),
                                      headers={"User-Agent": "Polis/1.0 (https://mauktenieb.github.io/polis/; github.com/MaukTenieb)", "Accept": "application/sparql-results+json"})
