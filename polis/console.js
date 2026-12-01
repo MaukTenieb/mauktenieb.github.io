@@ -132,6 +132,7 @@ notes();
 
 /* ---------- Trajets libres ---------- */
 const TR = { de: null, a: null };
+let ICI_T = null;
 let champ = null, tSugg = null, quand = 'now';
 async function suggestions(txt) {
   const [t, b] = await Promise.all([
@@ -166,7 +167,7 @@ async function chercher(plusTard) {
   const res = $('#tr-res'); res.innerHTML = '<p class="vide pouls">Calcul des trajets…</p>';
   const a = await lieu($('#tr-a').value.trim(), TR.a); if (!a) { res.innerHTML = '<p class="vide">Destination introuvable : précise l\'adresse ou le lieu.</p>'; return; }
   let d = $('#tr-de').value.trim() ? await lieu($('#tr-de').value.trim(), TR.de) : null, viaGps = false, acc;
-  if (!d) { const p = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { enableHighAccuracy: true, timeout: 12000 }) : ok(null));
+  if (!d) { const p = (ICI_T && Date.now() - ICI_T.t < 12e4) ? ICI_T.c : await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }) : ok(null));
     if (p) { d = { lat: p.latitude, lon: p.longitude, n: 'Ma position' }; viaGps = true; acc = p.accuracy; }
     else { res.innerHTML = `<p class="iti-err" aria-label="Position GPS indisponible : indique le départ">${IC.horsgps}</p>`; $('#tr-de').focus(); return; } }
   const modes = [...document.querySelectorAll('#tr-modes [aria-pressed="true"]')].map(b => b.dataset.m);
@@ -340,7 +341,7 @@ addEventListener('polis-vue', e => {
 
 // Départs : arrêt favori, sinon les trois arrêts les plus proches
 let ICI_D = null, ARRETS = [];
-addEventListener('polis-ici', e => { const premier = !ICI_D; ICI_D = e.detail.slice(0, 2); if (premier) departsTuile(); });
+addEventListener('polis-ici', e => { ICI_T = { t: Date.now(), c: { latitude: e.detail[0], longitude: e.detail[1], accuracy: e.detail[2] } }; const premier = !ICI_D; ICI_D = e.detail.slice(0, 2); if (premier) departsTuile(); });
 async function departsTuile() {
   const IDX = P2.IDX; if (!IDX) { setTimeout(departsTuile, 1500); return; }
   const fav = (garde('favoris') || [])[0], fz = fav && IDX.zones.find(x => x[0] === fav);
