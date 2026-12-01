@@ -91,16 +91,26 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"], [[200, 260], "light"]])
   await cas("tableau", async (p, m) => {
     const rdv = new Date(Date.now() + 2 * 3600e3);
-    await p.addInitScript(([d, h]) => { localStorage.setItem("polis.agenda", JSON.stringify([{ id: "t1", t: "Train", d, h, l: "Gare Matabiau, Toulouse" }])); }, [rdv.toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }), heure(rdv)]);
+    await p.addInitScript(([d, h]) => { localStorage.setItem("polis.agenda", JSON.stringify([{ id: "t1", t: "Train", d, h, l: "Gare Matabiau, Toulouse" }])); localStorage.setItem("polis.trajets-epingles", JSON.stringify([{ n: "Odyssud", lat: 43.6489, lon: 1.3622 }])); }, [rdv.toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }), heure(rdv)]);
     await p.goto(SITE); await p.waitForSelector("#t-ciel .w-t", { timeout: 45000 });
     m.ciel = (await p.textContent("#t-ciel")).replace(/\s+/g, " ").trim();
     await p.waitForFunction(() => /±/.test(document.querySelector("#gps-ou")?.textContent || ""), null, { timeout: 30000 });
     m.gps = await p.textContent("#gps-ou");
-    await p.waitForFunction(() => document.querySelectorAll("#t-dep li .badge").length > 0, null, { timeout: 30000 });
-    m.departs = (await p.locator("#t-dep li").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
+    await p.waitForSelector("#t-epi .w-dep", { timeout: 45000 }); m.epingle = (await p.textContent("#t-epi")).replace(/\s+/g, " ").trim();
     await p.waitForTimeout(1500); m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count(); m.arrets_carte = await p.locator("#gps-carte .pin-arret").count(); m.rdv = (await p.textContent("#t-rdv")).replace(/\s+/g, " ").trim(); m.trace_rdv = await p.locator("#gps-carte path.leaflet-interactive").count();
     m.debordement = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   }, t, th);
+
+// 4c. HIIT
+await cas("hiit", async (p, m) => {
+  await p.goto(SITE + "#hiit");
+  for (let k = 0; k < 7; k++) await p.click('[data-ex="dips"]');
+  for (let k = 0; k < 4; k++) await p.click('[data-ex="triceps"]');
+  await p.click('[data-ex="stretch"]'); await p.click(".h-j.auj");
+  m.dips = await p.textContent('[data-ex="dips"] .h-n'); m.triceps = await p.textContent('[data-ex="triceps"] .h-n'); m.stretch = await p.textContent('[data-ex="stretch"] .h-n');
+  m.jour_coche = await p.getAttribute(".h-j.auj", "aria-pressed");
+  if (m.dips !== "0" || m.triceps !== "0" || m.stretch !== "1" || m.jour_coche !== "true") throw new Error("compteurs HIIT faux");
+}, [200, 260]);
 
 // 5. Planning : cinq vues
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
