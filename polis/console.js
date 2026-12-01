@@ -165,9 +165,9 @@ async function lieu(txt, deja) { if (deja) return deja; return txt ? await P.geo
 async function chercher(plusTard) {
   const res = $('#tr-res'); res.innerHTML = '<p class="vide pouls">Calcul des trajets…</p>';
   const a = await lieu($('#tr-a').value.trim(), TR.a); if (!a) { res.innerHTML = '<p class="vide">Destination introuvable : précise l\'adresse ou le lieu.</p>'; return; }
-  let d = $('#tr-de').value.trim() ? await lieu($('#tr-de').value.trim(), TR.de) : null, gps = false, acc;
+  let d = $('#tr-de').value.trim() ? await lieu($('#tr-de').value.trim(), TR.de) : null, viaGps = false, acc;
   if (!d) { const p = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { enableHighAccuracy: true, timeout: 12000 }) : ok(null));
-    if (p) { d = { lat: p.latitude, lon: p.longitude, n: 'Ma position' }; gps = true; acc = p.accuracy; }
+    if (p) { d = { lat: p.latitude, lon: p.longitude, n: 'Ma position' }; viaGps = true; acc = p.accuracy; }
     else { res.innerHTML = `<p class="iti-err" aria-label="Position GPS indisponible : indique le départ">${IC.horsgps}</p>`; $('#tr-de').focus(); return; } }
   const modes = [...document.querySelectorAll('#tr-modes [aria-pressed="true"]')].map(b => b.dataset.m);
   const t = plusTard || (quand === 'now' ? new Date() : new Date($('#tr-t').value));
@@ -184,7 +184,7 @@ async function chercher(plusTard) {
   const best = l.reduce((m, i) => dur(i) < dur(m) ? i : m), moinsC = l.reduce((m, i) => i.transfers < m.transfers ? i : m), moinsM = l.reduce((m, i) => walk(i) < walk(m) ? i : m);
   res.innerHTML = `<p class="tr-tete">${esc(d.n)} → ${esc(a.n)}</p>` + l.map((i, n) => {
     const cle = 'libre|' + n, dep = Date.parse(i.startTime), arr = Date.parse(i.endTime), dans = Math.round((dep - Date.now()) / 6e4);
-    P.TRAJETS.set(cle, { t: Date.now(), it: i, dest: a, orig: d, gps, acc, arrivee: arr, ciel: P.ciel(met, dep, arr) });
+    P.TRAJETS.set(cle, { t: Date.now(), it: i, dest: a, orig: d, gps: viaGps, acc, arrivee: arr, ciel: P.ciel(met, dep, arr) });
     const marques = [i === best && 'Le plus rapide', i === moinsC && l.length > 1 && i !== best && 'Moins de correspondances', i === moinsM && l.length > 1 && i !== best && i !== moinsC && 'Moins de marche'].filter(Boolean);
     const legs = i.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
     const c = P.ciel(met, dep, arr);
@@ -303,7 +303,8 @@ async function gps(idCarte, idOu, actif) {
     else { v.m.setLatLng(ll); v.cercle.setLatLng(ll).setRadius(acc); if (v.suivre) v.carte.panTo(ll); }
     if (!v.adr || P.dist(ll, v.adr) > .08 || Date.now() - v.t > 12e4) {
       v.adr = ll; v.t = Date.now();
-      try { const r = await (await fetch(`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`)).json(); const f = r.features?.[0]?.properties; v.lib = f ? (f.name || f.label) : ''; } catch (e) {}
+      for (const u of [`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`, `https://data.geopf.fr/geocodage/reverse?lat=${ll[0]}&lon=${ll[1]}&limit=1&index=address`]) {
+        try { const r = await (await fetch(u)).json(); const f = r.features?.[0]?.properties; if (f) { v.lib = f.name || f.label; break; } } catch (e) {} }
     }
     $('#' + idOu).innerHTML = `<button type="button" class="ico" data-recentrer="${idCarte}" aria-label="Recentrer sur ma position">${IC.cible}</button><span>${esc(v.lib || ll.map(x => x.toFixed(4)).join(', '))}</span><small>±${acc}\u00a0m</small>`;
     window.dispatchEvent(new CustomEvent('polis-ici', { detail: [...ll, acc] }));
