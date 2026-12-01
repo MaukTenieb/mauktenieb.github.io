@@ -5,7 +5,7 @@ Région Occitanie, cars liO (GTFS + GTFS-RT). Le script fusionne horaires théor
 et temps réel, arrêt par arrêt, pour les 150 minutes à venir, et écrit des fichiers
 JSON légers dans le dossier de sortie.
 """
-import csv, hashlib, io, json, math, os, sys, time, urllib.request, zipfile
+import csv, hashlib, html, io, json, math, os, re, sys, time, urllib.request, zipfile
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -134,6 +134,12 @@ def base_jour(j):
     return int(midi.timestamp()) - 43200
 
 
+def texte_brut(t):
+    t = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>", "\n", t or "")
+    t = html.unescape(re.sub(r"<[^>]+>", "", t))
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
 def charger_rt(urls):
     trajets, alertes = {}, []
     for u in urls:
@@ -163,7 +169,7 @@ def charger_rt(urls):
                             return t.text
                     return tr[0].text if tr else ""
                 alertes.append({
-                    "titre": texte(a.header_text), "texte": texte(a.description_text),
+                    "titre": texte_brut(texte(a.header_text)), "texte": texte_brut(texte(a.description_text)),
                     "routes": sorted({e.route_id for e in a.informed_entity if e.route_id}),
                     "trajets": sorted({e.trip.trip_id for e in a.informed_entity if e.HasField("trip") and e.trip.trip_id}),
                     "arrets": sorted({e.stop_id for e in a.informed_entity if e.stop_id}),
@@ -299,6 +305,12 @@ def traiter(code, nom, slug_s, slug_rt, filtrer, maintenant, lignes, index_ligne
             del a[k]
         alertes_sortie.append(a)
 
+    supp = {}
+    for trip, (rel, _) in rt.items():
+        if rel == 3 and trip in trajets:
+            nom_l = lignes[trajets[trip][0]][1]
+            supp[nom_l] = supp.get(nom_l, 0) + 1
+    info["trajets_supprimes_par_ligne"] = dict(sorted(supp.items(), key=lambda x: -x[1])[:15])
     info.update({"arrets": len(arrets), "trajets_du_jour": len(trajets), "departs": len(candidats),
                  "trajets_temps_reel": len(rt), "departs_temps_reel": n_rt})
 

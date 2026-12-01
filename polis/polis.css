@@ -116,6 +116,7 @@ dialog .act .sup{margin-right:auto;color:var(--brique);border-color:var(--brique
 .iti-l2 .sep{color:var(--mute)}
 .pas{display:inline-flex;align-items:center;gap:2px;font-size:14px;color:var(--mute)}
 .pas svg{width:16px;height:16px}
+.iti-dest{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .iti-met{margin:6px 0 0;font-size:14px;color:var(--brique)}
 .iti-err{margin:0;font-size:14px;color:var(--mute)}
 dialog.plein{width:min(760px,100vw);max-width:100vw;max-height:100dvh;height:min(900px,100dvh)}

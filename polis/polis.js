@@ -66,7 +66,7 @@ function recherche(){
   if(!IDX)return;const q=sansAccent($('#q').value.trim());let l=[];
   if(q.length>=2){const mots=q.split(/\s+/);l=IDX.zones.filter(z=>mots.every(m=>z.s.includes(m))).sort((a,b)=>(a.s.startsWith(q)?0:1)-(b.s.startsWith(q)?0:1)||a[2].length-b[2].length).slice(0,40).map(z=>ligneZone(z))}
   else if(pos){l=IDX.zones.map(z=>[z,dist(pos,[z[3],z[4]])]).sort((a,b)=>a[1]-b[1]).slice(0,15).map(([z,d])=>ligneZone(z,d))}
-  $('#res').innerHTML=l.join('')||(q.length>=2?'<li class="vide">Aucun arrêt trouvé.</li>':'');
+  $('#res').innerHTML=l.join('')||(q.length>=2?'<li class="vide">Zéro arrêt pour cette recherche.</li>':'');
   favs();
 }
 function favs(){const f=garde('favoris')||[];if(!IDX){$('#favs').innerHTML='';return}
@@ -74,7 +74,7 @@ function favs(){const f=garde('favoris')||[];if(!IDX){$('#favs').innerHTML='';re
 function dist(a,b){const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){ouvrir(b.dataset.f,true)}});
 $('#q').addEventListener('input',()=>{arretOuvert=null;$('#arret').innerHTML='';recherche()});
-$('#pres').onclick=()=>{navigator.geolocation?.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];$('#q').value='';arretOuvert=null;$('#arret').innerHTML='';recherche()},()=>{$('#res').innerHTML='<li class="vide">Position refusée par le navigateur.</li>'},{timeout:10000})};
+$('#pres').onclick=()=>{navigator.geolocation?.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];$('#q').value='';arretOuvert=null;$('#arret').innerHTML='';recherche()},()=>{$('#res').innerHTML='<li class="vide">Le navigateur garde ta position privée : autorise-la pour voir les arrêts proches.</li>'},{timeout:10000})};
 async function ouvrir(id,haut){
   arretOuvert=id;clearTimeout(tArret);const z=IDX.zones.find(x=>x[0]===id);if(!z)return;
   $('#res').innerHTML='';const fav=(garde('favoris')||[]).includes(id);
@@ -88,7 +88,7 @@ async function ouvrir(id,haut){
    <ul class="dep">${rang.map(g=>{const l=IDX.lignes[g[0][3]];return `<li><span class="badge" style="${couleurs(l)}" title="${esc(NOMMODE[l[3]]+' '+l[1])}">${picto(l[3])}${esc(l[1])}</span>
      <span class="dir">${esc(g[0][4]||l[2])}${g[0][5]?`<small>voie ${esc(g[0][5])}</small>`:''}</span>
      <span class="min">${g.slice(0,3).map(x=>{const t=x[1]||x[0],m=Math.max(0,Math.round((t-now)/60)),r=x[1]&&x[1]-x[0]>=120;
-       return x[2]===1?`<s>supprimé</s>`:x[2]===2?`<s>sans arrêt</s>`:`<span${r?' class="tard"':''}><i class="${x[1]?'rt':''}"></i>${m<60?m+' min':esc(hm(t*1e3))}</span>`}).join('')}</span></li>`}).join('')||'<li class="vide">Aucun départ dans les deux heures et demie à venir.</li>'}</ul>`;
+       return x[2]===1?`<s>supprimé</s>`:x[2]===2?`<s>sans arrêt</s>`:`<span${r?' class="tard"':''}><i class="${x[1]?'rt':''}"></i>${m<60?m+' min':esc(hm(t*1e3))}</span>`}).join('')}</span></li>`}).join('')||'<li class="vide">Zéro départ prévu d\'ici deux heures et demie.</li>'}</ul>`;
   $('#fav').onclick=()=>{let f=garde('favoris')||[];f=f.includes(id)?f.filter(x=>x!==id):[id,...f];garde('favoris',f);ouvrir(id,false)};
   alertes(lignesIci);favs();
   if(haut)$('#arret').scrollIntoView({block:'nearest'});
@@ -99,7 +99,7 @@ function alertes(lignesIci){
   const a=ALERTES.filter(x=>!x.periodes.length||x.periodes.some(p=>(!p[0]||p[0]<=now+86400)&&(!p[1]||p[1]>=now)))
     .filter(x=>!lignesIci||x.lignes.some(l=>lignesIci.has(l)));
   $('#perturb summary').textContent=`Perturbations${lignesIci?' sur ces lignes':''} (${a.length})`;
-  $('#alertes').innerHTML=a.map(x=>`<div class="alerte"><p>${x.lignes.slice(0,12).map(i=>{const l=IDX.lignes[i];return `<span class="badge" style="${couleurs(l)}">${esc(l[1])}</span>`}).join(' ')} <small class="rep">${esc(RESEAU[x.reseau])}</small></p><p><b>${esc(x.titre)}</b></p>${x.texte&&x.texte!==x.titre?`<p>${esc(x.texte)}</p>`:''}</div>`).join('')||'<p class="vide">Aucune perturbation signalée.</p>';
+  $('#alertes').innerHTML=a.map(x=>`<div class="alerte"><p>${x.lignes.slice(0,12).map(i=>{const l=IDX.lignes[i];return `<span class="badge" style="${couleurs(l)}">${esc(l[1])}</span>`}).join(' ')} <small class="rep">${esc(RESEAU[x.reseau])}</small></p><p><b>${esc(x.titre)}</b></p>${x.texte&&x.texte!==x.titre?`<p>${esc(x.texte)}</p>`:''}</div>`).join('')||'<p class="vide">Zéro perturbation signalée.</p>';
 }
 
 /* ---------- Agenda ---------- */
@@ -147,7 +147,7 @@ function agenda(){
   $('#ev').innerHTML=cles.map(k=>{const l=(par.get(k)||[]).sort((a,b)=>(a.h||'').localeCompare(b.h||''));
     return `<h3 class="jour${k===auj?' auj':''}">${esc(nomJ(k))}</h3><ul class="ev">${l.map(e=>`<li><span class="h">${e.h?esc(e.h):'Journée'}${e.h2&&(!e.d2||e.d2===e.d)?`<small>→ ${esc(e.h2)}</small>`:''}</span>
       ${e.src?`<span class="ti">${esc(e.t||'Sans titre')}${e.l?`<small>${esc(e.l)}</small>`:''}</span>`:`<button class="ti" data-e="${esc(e.id)}">${esc(e.t)}${e.l?`<small>${esc(e.l)}</small>`:''}</button>`}
-      <span class="src${e.src?' ext':''}" title="${e.src?'Calendrier externe':'Agenda Polis'}"></span>${e.l&&e.h?(t=>`<div class="trajet" id="tr-${esc(cleEv(e,t))}" data-k="${esc(e.id+'|'+t)}" tabindex="0" role="button" aria-label="Itinéraire détaillé"></div>`)(dateParis(k,e.h)):''}</li>`).join('')||'<li class="vide" style="display:block">Rien de prévu.</li>'}</ul>`}).join('');
+      <span class="src${e.src?' ext':''}" title="${e.src?'Calendrier externe':'Agenda Polis'}"></span>${e.l&&e.h?(t=>`<div class="trajet" id="tr-${esc(cleEv(e,t))}" data-k="${esc(e.id+'|'+t)}" tabindex="0" role="button" aria-label="Itinéraire détaillé"></div>`)(dateParis(k,e.h)):''}</li>`).join('')||'<li class="vide" style="display:block">Journée libre.</li>'}</ul>`}).join('');
   trajetsAgenda();
 }
 const dlg=$('#dlg'),frm=$('#frm');let edite=null;
@@ -188,10 +188,12 @@ async function externe(){const u=garde('abonnement');if(!u){$('#abo-etat').textC
 /* ---------- Itinéraires : position, géocodage, calcul, météo ---------- */
 // Calcul : Transitous (MOTIS 2, données Tisséo, SNCF, liO, OpenStreetMap). Adresses : Base Adresse Nationale.
 const MARGE=5*60,TRAJETS=new Map(),GEOC=garde('geocodes')||{};
-let ICI=null,ICIt=0,suivi=null;
+let ICI=null,ICIt=0,suivi=null,GPS_OK=false;
+navigator.permissions?.query({name:'geolocation'}).then(p=>{GPS_OK=p.state==='granted';p.onchange=()=>{GPS_OK=p.state==='granted'}}).catch(()=>{});
 function position(){return new Promise(ok=>{
   if(ICI&&Date.now()-ICIt<6e4)return ok(ICI);
   if(!navigator.geolocation)return ok(null);
+  if(!GPS_OK)return ok(null);
   navigator.geolocation.getCurrentPosition(p=>{ICI={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};ICIt=Date.now();ok(ICI)},()=>ok(null),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
 async function geocoder(txt){
   const k=sansAccent(txt);if(GEOC[k])return GEOC[k];
@@ -212,8 +214,9 @@ function ciel(h,de,a){ // pire heure entre deux instants
   return mm>=.2||raf>=55?{mm,raf}:null}
 const marche=it=>it.legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0);
 async function planifier(ev,quand){ // quand : instant d'arrivée voulu (ms)
-  const cle=ev.id+'|'+quand,anc=TRAJETS.get(cle);if(anc&&Date.now()-anc.t<3e5)return anc;
-  const o=await position(),dep=o||{lat:LIEU[1],lon:LIEU[2]},dest=await geocoder(ev.l);
+  const cle=ev.id+'|'+quand,anc=TRAJETS.get(cle);const o=await position();
+  if(anc&&(document.hidden||Date.now()-anc.t<9e5&&!(o&&anc.orig&&dist([o.lat,o.lon],[anc.orig.lat,anc.orig.lon])>.3)))return anc;
+  const dep=o||{lat:LIEU[1],lon:LIEU[2]},dest=await geocoder(ev.l);
   if(!dest){const r={t:Date.now(),err:'Adresse introuvable : précise le lieu du rendez-vous.'};TRAJETS.set(cle,r);return r}
   const met=await pluie(dep.lat,dep.lon),arrivee=quand-MARGE*1e3;
   const mauvais=ciel(met,arrivee-2*36e5,arrivee);
@@ -235,11 +238,12 @@ function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg(
   const c=hex(l.routeColor)||'var(--ink)',t=hex(l.routeTextColor)||'#fff';
   return `<span class="badge" style="background:${c};color:${t}">${pictoLeg(l.mode)}${esc(l.routeShortName||l.displayName||'')}</span>`}
 function resume(res){
-  if(res.err)return `<p class="iti-err">${esc(res.err)}</p>`;const i=res.it;if(!i)return '<p class="iti-err">Aucun trajet en transports en commun trouvé.</p>';
+  if(res.err)return `<p class="iti-err">${esc(res.err)}</p>`;const i=res.it;if(!i)return '<p class="iti-err">Zéro trajet en transports en commun pour cet horaire.</p>';
   const dep=Date.parse(i.startTime),arr=Date.parse(i.endTime),dans=Math.round((dep-Date.now())/6e4),retard=arr>res.arrivee+6e4;
   const legs=i.legs.filter(l=>!(l.mode==='WALK'&&l.duration<60));
   return `<div class="iti-l1"><b>${dans<=0?'Partir maintenant':dans<90?`Partir dans ${dans} min`:'Partir à '+esc(hm(dep))}</b><span>${esc(hm(dep))} → ${esc(hm(arr))}${retard?' <em>retard</em>':''}</span></div>
    <div class="iti-l2">${legs.map(pastilleLeg).join('<span class="sep">›</span>')}</div>
+   <p class="iti-dest">${res.gps?'De ta position':'De '+esc(LIEU[0])} à ${esc(res.dest.n)}</p>
    ${res.ciel?`<p class="iti-met">${res.ciel.mm>=.2?`Pluie prévue (${res.ciel.mm.toLocaleString('fr-FR')} mm/h)`:''}${res.ciel.mm>=.2&&res.ciel.raf>=55?', ':''}${res.ciel.raf>=55?`rafales à ${Math.round(res.ciel.raf)} km/h`:''}${res.mauvais?' : trajet avec le moins de marche':''}</p>`:''}`}
 async function trajetsAgenda(){
   const now=Date.now(),fin=now+36*36e5,list=[];
@@ -263,7 +267,7 @@ function polyligne(p,prec){let i=0,la=0,lo=0;const f=10**(prec||6),o=[];
 async function detail(cle){
   const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;
   $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers} correspondance${i.transfers>1?'s':''} · ${Math.round(marche(i)/60)} min à pied</p>
-   <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Position GPS indisponible : départ depuis le lieu choisi dans Météo.'}</p>
+   <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
    <ol class="etapes">${i.legs.map(l=>{const d=Date.parse(l.startTime),a=Date.parse(l.endTime),rt=l.realTime?'<i class="rt"></i>':'<i></i>';
      if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)} min à pied, ${l.distance>=1000?(l.distance/1000).toFixed(1)+' km':Math.round(l.distance||0)+' m'}, jusqu'à ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;
      return `<li><span class="h">${esc(hm(d))}</span><span>${pastilleLeg(l)} <b>${esc(l.from.name)}</b>${l.from.track?` voie ${esc(l.from.track)}`:''}<br>direction ${esc(l.headsign||l.tripTo?.name||'')} ${rt}<br>${(l.intermediateStops||[]).length+1} arrêt${(l.intermediateStops||[]).length?'s':''} jusqu'à <b>${esc(l.to.name)}</b>, ${esc(hm(a))}</span></li>`}).join('')}
@@ -293,7 +297,7 @@ $('#lieu').innerHTML=LIEUX.map((l,i)=>`<option value="${i}">${esc(l[0])}</option
 function selLieu(){const i=LIEUX.findIndex(l=>l[0]===LIEU[0]);if(i<0){$('#lieu').value='moi'}else $('#lieu').value=i}
 $('#lieu').onchange=e=>{if(e.target.value==='moi'){maPosition();return}LIEU=LIEUX[+e.target.value];garde('lieu',LIEU);meteo();soleil()};
 $('#geo').onclick=maPosition;
-function maPosition(){navigator.geolocation?.getCurrentPosition(p=>{LIEU=['Ma position',+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];garde('lieu',LIEU);selLieu();meteo();soleil()},()=>{selLieu();$('#maint').innerHTML='<p class="vide">Position refusée par le navigateur.</p>'},{timeout:10000})}
+function maPosition(){navigator.geolocation?.getCurrentPosition(p=>{LIEU=['Ma position',+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];garde('lieu',LIEU);selLieu();meteo();soleil()},()=>{selLieu();$('#maint').innerHTML='<p class="vide">Le navigateur garde ta position privée : choisis un lieu dans la liste.</p>'},{timeout:10000})}
 
 /* ---------- Météo ---------- */
 const WMO={0:['Ciel clair','clair'],1:['Peu nuageux','peu'],2:['Partiellement nuageux','peu'],3:['Couvert','nuage'],45:['Brouillard','brume'],48:['Brouillard givrant','brume'],51:['Bruine faible','bruine'],53:['Bruine','bruine'],55:['Bruine dense','bruine'],56:['Bruine verglaçante','bruine'],57:['Bruine verglaçante dense','bruine'],61:['Pluie faible','pluie'],63:['Pluie','pluie'],65:['Pluie forte','pluie'],66:['Pluie verglaçante','pluie'],67:['Pluie verglaçante forte','pluie'],71:['Neige faible','neige'],73:['Neige','neige'],75:['Neige forte','neige'],77:['Grains de neige','neige'],80:['Averses faibles','averse'],81:['Averses','averse'],82:['Averses violentes','averse'],85:['Averses de neige','neige'],86:['Fortes averses de neige','neige'],95:['Orage','orage'],96:['Orage avec grêle','orage'],99:['Orage avec forte grêle','orage']};
