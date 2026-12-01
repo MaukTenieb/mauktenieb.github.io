@@ -291,21 +291,50 @@ def travelpayouts():
 
 
 def hotels(l):
-    """Prix d'hôtel le moins cher (2 nuits) pour les 25 meilleures destinations, si le jeton existe."""
-    if not TP or True:  # Hotellook (engine.hotellook.com) répond 404 depuis sa fermeture : lien de recherche d'hôtels aux mêmes dates à la place
-        return
-    for o in l[:25]:
-        a = (o["aller"].get("d") or "")[:10]
-        r = (o["retour"].get("d") or "")[:10]
+    """Prix d'hôtel réel aux dates du voyage : API publique gratuite Xotelo (données TripAdvisor, data.xotelo.com).
+    Pour chaque destination datée parmi les 30 moins chères : ville -> location_key -> 30 hôtels « meilleur rapport »
+    -> tarifs réels des 4 moins chers aux dates aller/retour -> le moins cher, total du séjour."""
+    X = "https://data.xotelo.com/api"
+    cles, n = {}, 0
+    for o in l:
+        if n >= 30:
+            break
+        a, r = (o["aller"].get("d") or "")[:10], (o["retour"].get("d") or "")[:10]
         if not a or not r or o["z"] == "forfait":
             continue
-        q = urllib.parse.urlencode({"location": o.get("code") or o["v"], "checkIn": a, "checkOut": r, "currency": "eur", "limit": 3, "token": TP})
-        d = get(f"https://engine.hotellook.com/api/v2/cache.json?{q}", essais=1)
-        if isinstance(d, list) and d:
-            m = min(d, key=lambda x: x.get("priceFrom") or 1e9)
-            if m.get("priceFrom"):
-                o["hotel"] = {"n": m.get("hotelName"), "prix": m["priceFrom"], "etoiles": m.get("stars")}
-                o["total_hotel"] = round(o["total"] + m["priceFrom"], 2)
+        try:
+            nuits = (dt.date.fromisoformat(r) - dt.date.fromisoformat(a)).days
+        except ValueError:
+            continue
+        if nuits < 1:
+            continue
+        n += 1
+        v = o["v"]
+        if v not in cles:
+            d = get(f"{X}/search?" + urllib.parse.urlencode({"query": v, "location_type": "geo"}), essais=1)
+            lst = ((d or {}).get("result") or {}).get("list") or []
+            cles[v] = next((x.get("location_key") or x.get("key") for x in lst if x.get("location_key") or x.get("key")), None)
+            time.sleep(0.4)
+        lk = cles[v]
+        if not lk:
+            continue
+        d = get(f"{X}/list?" + urllib.parse.urlencode({"location_key": lk, "limit": 30, "sort": "best_value"}), essais=1)
+        liste = [h for h in (((d or {}).get("result") or {}).get("list") or []) if (h.get("price_ranges") or {}).get("minimum")]
+        liste.sort(key=lambda h: h["price_ranges"]["minimum"])
+        best = None
+        for h in liste[:4]:
+            q = get(f"{X}/rates?" + urllib.parse.urlencode({"hotel_key": h["key"], "chk_in": a, "chk_out": r, "currency": "EUR", "adults": 1}), essais=1)
+            rates = [x.get("rate") for x in (((q or {}).get("result") or {}).get("rates") or []) if x.get("rate")]
+            time.sleep(0.4)
+            if rates:
+                nuit = min(rates)
+                if best is None or nuit < best["nuit"]:
+                    best = {"n": h.get("name"), "nuit": nuit, "prix": round(nuit * nuits, 2), "nuits": nuits,
+                            "note": (h.get("review_summary") or {}).get("rating"), "type": h.get("accommodation_type"), "url": h.get("url")}
+        if best:
+            o["hotel"] = best
+            o["total_hotel"] = round(o["total"] + best["prix"], 2)
+    journal.append(f"xotelo : {sum(isinstance(o.get('hotel'), dict) for o in l)} séjours chiffrés sur {n} destinations datées")
 
 
 def main():
