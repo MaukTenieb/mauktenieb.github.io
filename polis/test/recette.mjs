@@ -34,7 +34,7 @@ const heure = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-d
 // 1. Départs : recherche, arrêt, temps réel
 for (const [t, th] of [[[390, 844], "light"], [[200, 260], "light"], [[1440, 900], "dark"]])
   await cas("departs", async (p, m) => {
-    await p.goto(SITE + "#transports"); await p.waitForFunction(() => /⟳/.test(document.querySelector("#statut")?.textContent || ""), null, { timeout: 30000 });
+    await p.goto(SITE + "#transports"); m.onglet = await p.evaluate(() => !document.querySelector("#trajet").hidden && !!document.querySelector("#trajet #departs")); if (!m.onglet) throw new Error("départs hors de l'onglet transports"); await p.waitForFunction(() => /⟳/.test(document.querySelector("#statut")?.textContent || ""), null, { timeout: 30000 });
     m.statut = await p.textContent("#statut");
     await p.fill("#q", "capitole"); await p.waitForSelector("#res li button", { timeout: 10000 });
     m.resultats = await p.locator("#res li button").count();
@@ -109,7 +109,13 @@ await cas("hiit", async (p, m) => {
   await p.click('[data-ex="stretch"]'); await p.click("#h-bande .hb.auj"); await p.click("#h-bande .hb.auj");
   m.dips = await p.textContent('[data-ex="dips"] .h-n'); m.triceps = await p.textContent('[data-ex="triceps"] .h-n'); m.stretch = await p.textContent('[data-ex="stretch"] .h-n');
   m.jour_niveau = await p.getAttribute("#h-bande .hb.auj", "class"); m.ik = await p.getAttribute("#ik-fig", "src");
-  if (m.dips !== "0" || m.triceps !== "0" || m.stretch !== "1" || !/n2/.test(m.jour_niveau)) throw new Error("compteurs HIIT faux"); if (!/fauna-/.test(m.ik)) throw new Error("figure Insert Koin absente");
+  m.agenda_hiit = await p.evaluate(() => P.EV.find(e => e.id.startsWith("hiit-")) || null);
+  if (m.dips !== "0" || m.triceps !== "0" || m.stretch !== "1" || !/n3/.test(m.jour_niveau)) throw new Error("compteurs HIIT faux");
+  if (!m.agenda_hiit?.s || !/1/.test(m.agenda_hiit.n || "")) throw new Error("séance HIIT absente de l'agenda");
+  // agenda → HIIT : un rendez-vous sport d'hier allume la case d'hier ; supprimer le rendez-vous HIIT éteint le jour
+  m.hier = await p.evaluate(() => { const k = P.ymd(new Date(Date.now() - 864e5)); P.majEV(P.EV.concat({ id: "s1", t: "Muscu", d: k, h: "18:00", a: 1 })); return document.querySelector(`#h-bande [data-j="${k}"]`).className; });
+  m.efface = await p.evaluate(() => { P.majEV(P.EV.filter(e => !e.id.startsWith("hiit-"))); return document.querySelector("#h-bande .hb.auj").className; });
+  if (!/n1/.test(m.hier) || !/n0/.test(m.efface)) throw new Error("lien agenda ⇄ HIIT faux : " + m.hier + " / " + m.efface); if (!/fauna-/.test(m.ik)) throw new Error("figure Insert Koin absente");
 }, [200, 260]);
 
 // 5. Planning : cinq vues

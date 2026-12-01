@@ -418,3 +418,27 @@ main{grid-template-columns:minmax(0,1fr)}
 .guide-btn svg{width:22px;height:22px}
 .guide-btn[aria-pressed=true]{background:var(--ink)!important}
 @media(max-width:340px){.hb{height:30px}.partage .ico{min-width:38px;min-height:38px}}
+/* Transports fusionnés : départs sous les trajets */
+.departs{margin-top:28px;padding-top:18px;border-top:2px solid var(--line)}
+.departs h2 svg{width:22px;height:22px}
+#perturb summary{display:inline-flex;align-items:center;gap:6px;color:var(--brique)}
+#perturb summary svg{width:20px;height:20px}
+.tr-l>span svg{width:18px;height:18px;vertical-align:-3px}
+#tr-mode button svg,#tr-modes button svg,.tr-f>.plus svg{width:20px;height:20px;vertical-align:-4px}
+#tr-modes button{min-width:44px}
+.o-l3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.oi{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.oi svg{width:16px;height:16px}
+.iti-met{display:flex;gap:12px}
+.tard.ico svg{width:22px;height:22px}
+/* Drapeaux d'agenda : cœur discret, sport */
+.mq{width:13px;height:13px;vertical-align:-1px;margin-right:4px;flex:none}
+.mq-a{color:var(--brique);opacity:.8}
+.mq-s{color:var(--garonne)}
+.drap{display:flex;gap:10px}
+.tg{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;color:var(--mute)}
+.tg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tg svg{width:22px;height:22px}
+.tg:has(input:checked){color:var(--brique);border-color:currentColor;background:var(--soft)}
+.tg:has(input[name="s"]:checked){color:var(--garonne)}
+.tg:has(input:focus-visible){outline:2px solid var(--garonne);outline-offset:2px}

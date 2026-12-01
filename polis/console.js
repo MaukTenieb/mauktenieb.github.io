@@ -4,7 +4,7 @@
 const P = window.P, $ = P.$, esc = P.esc, garde = P.garde, hm = P.hm, ymd = P.ymd;
 const I = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
 const ic = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
-const IC = { haut: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'), bas: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'), goutte: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
+const IC = { minuteur: ic('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'), corresp: ic('<path d="M4 7h13l-3-3M20 17H7l3 3"/>'), pied: ic('<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 4 3 3 1"/>'), eclair: ic('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), vent: ic('<path d="M3 8h11a3 3 0 1 0-3-3M3 16h15a3 3 0 1 1-3 3M3 12h8"/>'), plustard: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M17 3l4 4"/>'), haut: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'), bas: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'), goutte: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
   sec: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M5 5l14 14"/>'), nuage: ic('<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>'),
   lever: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 6l3-3 3 3"/>'), coucher: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 5l3 3 3-3"/>'),
   agenda: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'), partir: ic('<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/>'), cible: ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>'), epingle: ic('<path d="M9 3h6l-1 6 4 3H6l4-3zM12 12v9"/>'), arrivee: ic('<path d="M5 21V4h10l-1 4h6v8H10l1-4H5"/>'), horsgps: ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>') };
@@ -37,7 +37,7 @@ function items(de, a) {
   for (const e of [...P.EV, ...P.EXT]) for (const k of P.occurrences(e, de, a)) l.push({ e, k, h: e.h || '', h2: (!e.d2 || e.d2 === e.d) ? e.h2 || '' : '' });
   return l.sort((x, y) => (x.k + (x.h || '00:00')).localeCompare(y.k + (y.h || '00:00')));
 }
-const puce = it => `<button class="evt${it.e.src ? ' ext' : ''}" data-ev="${esc(it.e.id)}" data-k="${esc(it.k)}">${it.h ? `<b>${esc(it.h)}</b> ` : ''}${esc(it.e.t || 'Sans titre')}</button>`;
+const puce = it => `<button class="evt${it.e.src ? ' ext' : ''}" data-ev="${esc(it.e.id)}" data-k="${esc(it.k)}">${it.h ? `<b>${esc(it.h)}</b> ` : ''}${P.marque(it.e)}${esc(it.e.t || 'Sans titre')}</button>`;
 function grilleHeures(jours) {
   const auj = ymd(new Date()), de = ymd(jours[0]), a = ymd(jours[jours.length - 1]), tous = items(de, a), H = 44;
   const tete = jours.map(d => { const k = ymd(d); return `<div class="g-tete${k === auj ? ' auj' : ''}"><span>${esc(jourFr(d, { weekday: 'short' }))}</span><b>${d.getDate()}</b></div>`; }).join('');
@@ -48,7 +48,7 @@ function grilleHeures(jours) {
     const n = Math.max(1, voies.length);
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
     return `<div class="g-col" data-k="${k}">${k === auj ? `<div class="g-now" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * H}px"></div>` : ''}${pos.map(({ x, s, f, v }) =>
-      `<button class="g-evt${x.e.src ? ' ext' : ''}" data-ev="${esc(x.e.id)}" data-k="${esc(x.k)}" style="top:${s / 60 * H}px;height:${Math.max(22, (f - s) / 60 * H - 2)}px;left:${v / n * 100}%;width:${100 / n}%"><b>${esc(x.h)}</b> ${esc(x.e.t || '')}${x.e.l ? `<small>${esc(x.e.l)}</small>` : ''}</button>`).join('')}</div>`;
+      `<button class="g-evt${x.e.src ? ' ext' : ''}" data-ev="${esc(x.e.id)}" data-k="${esc(x.k)}" style="top:${s / 60 * H}px;height:${Math.max(22, (f - s) / 60 * H - 2)}px;left:${v / n * 100}%;width:${100 / n}%"><b>${esc(x.h)}</b> ${P.marque(x.e)}${esc(x.e.t || '')}${x.e.l ? `<small>${esc(x.e.l)}</small>` : ''}</button>`).join('')}</div>`;
   }).join('');
   const heures = Array.from({ length: 24 }, (_, h) => `<div class="g-h" style="top:${h * H}px">${h ? h + ' h' : ''}</div>`).join('');
   return `<div class="grille-h" style="--n:${jours.length}"><div class="g-coin"></div>${tete}<div class="g-coin"></div>${journee}
@@ -166,10 +166,11 @@ document.addEventListener('click', e => { if (!e.target.closest('.tr-f')) sugg([
 $('#tr-inv').onclick = () => { [TR.de, TR.a] = [TR.a, TR.de]; const v = $('#tr-de').value; $('#tr-de').value = $('#tr-a').value; $('#tr-a').value = v; };
 $('#tr-mode').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; quand = b.dataset.q; $('#tr-mode').querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#tr-t').hidden = quand === 'now';
   if (!$('#tr-t').value) { const d = new Date(Date.now() + 36e5 - new Date().getTimezoneOffset() * 6e4); $('#tr-t').value = d.toISOString().slice(0, 16); } };
+document.querySelectorAll('#tr-modes .pm').forEach(i => { i.outerHTML = window.P2.picto(i.dataset.p); });
 $('#tr-modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
 async function lieu(txt, deja) { if (deja) return deja; return txt ? await P.geocoder(txt) : null; }
 async function chercher(plusTard) {
-  const res = $('#tr-res'); res.innerHTML = '<p class="vide pouls">Calcul des trajets…</p>';
+  const res = $('#tr-res'); res.innerHTML = `<p class="vide pouls" aria-label="Calcul des trajets">${IC.partir}</p>`;
   const a = await lieu($('#tr-a').value.trim(), TR.a); if (!a) { res.innerHTML = '<p class="vide">Destination introuvable : précise l\'adresse ou le lieu.</p>'; return; }
   let d = $('#tr-de').value.trim() ? await lieu($('#tr-de').value.trim(), TR.de) : null, viaGps = false, acc;
   if (!d) { const p = (ICI_T && Date.now() - ICI_T.t < 12e4) ? ICI_T.c : await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }) : ok(null));
@@ -196,14 +197,14 @@ async function chercher(plusTard) {
   res.innerHTML = `<div class="tr-tete"><span>${esc(d.n)} → ${esc(a.n)}</span><button type="button" class="ico" id="tr-epi" aria-pressed="${epi}" aria-label="Épingler ce trajet">${IC.epingle}</button></div>` + l.map((i, n) => {
     const cle = 'libre|' + n, dep = Date.parse(i.startTime), arr = Date.parse(i.endTime), dans = Math.round((dep - Date.now()) / 6e4);
     P.TRAJETS.set(cle, { t: Date.now(), it: i, dest: a, orig: d, gps: viaGps, acc, arrivee: arr, ciel: P.ciel(met, dep, arr) });
-    const marques = [i === best && 'Le plus rapide', i === moinsC && l.length > 1 && i !== best && 'Moins de correspondances', i === moinsM && l.length > 1 && i !== best && i !== moinsC && 'Moins de marche'].filter(Boolean);
+    const marques = [i === best && ['eclair', 'Le plus rapide'], i === moinsC && l.length > 1 && i !== best && ['corresp', 'Moins de correspondances'], i === moinsM && l.length > 1 && i !== best && i !== moinsC && ['pied', 'Moins de marche']].filter(Boolean);
     const legs = i.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
     const c = P.ciel(met, dep, arr);
     return `<button class="option" data-cle="${cle}"><span class="o-l1"><b>${esc(hm(dep))} → ${esc(hm(arr))}</b><span class="o-dur">${Math.round(i.duration / 60)} min</span></span>
       <span class="iti-l2">${legs.map(P.pastilleLeg).join('<span class="sep">›</span>')}</span>
-      <span class="o-l3">${dans > 0 ? `départ dans ${dans} min · ` : ''}${i.transfers ? i.transfers + ' correspondance' + (i.transfers > 1 ? 's' : '') : 'direct'} · ${Math.round(walk(i) / 60)} min à pied${i.legs.some(g => g.realTime) ? ' · <i class="rt-pt"></i> temps réel' : ''}${marques.map(m => ` · <em>${m}</em>`).join('')}</span>
-      ${c ? `<span class="iti-met">${c.mm >= .2 ? `Pluie prévue (${P.nf(c.mm)} mm/h)` : ''}${c.mm >= .2 && c.raf >= 55 ? ', ' : ''}${c.raf >= 55 ? `rafales à ${Math.round(c.raf)} km/h` : ''}</span>` : ''}</button>`;
-  }).join('') + `<button class="btn tard" id="tr-tard">Trajets plus tard</button>`;
+      <span class="o-l3">${dans > 0 ? `<span class="oi" aria-label="Départ dans ${dans} min">${IC.minuteur}${dans}′</span>` : ''}<span class="oi" aria-label="${i.transfers} correspondance(s)">${IC.corresp}${i.transfers}</span><span class="oi" aria-label="${Math.round(walk(i) / 60)} min à pied">${IC.pied}${Math.round(walk(i) / 60)}′</span>${i.legs.some(g => g.realTime) ? '<i class="rt-pt" aria-label="Temps réel"></i>' : ''}${marques.map(([k, m]) => `<em class="oi" aria-label="${m}">${IC[k]}</em>`).join('')}</span>
+      ${c && (c.mm >= .2 || c.raf >= 55) ? `<span class="iti-met">${c.mm >= .2 ? `<span class="oi" aria-label="Pluie">${IC.goutte}${P.nf(c.mm)} mm/h</span>` : ''}${c.raf >= 55 ? `<span class="oi" aria-label="Rafales">${IC.vent}${Math.round(c.raf)} km/h</span>` : ''}</span>` : ''}</button>`;
+  }).join('') + `<button class="btn tard ico" id="tr-tard" aria-label="Trajets plus tard">${IC.plustard}</button>`;
   $('#tr-tard').onclick = () => chercher(new Date(Date.parse(l[l.length - 1].startTime) + 6e4));
   $('#tr-epi').onclick = () => $('#tr-epi').setAttribute('aria-pressed', epingle(a));
   await gps('tr-carte', 'tr-ou', true); tracer('tr-carte', P.TRAJETS.get('libre|0')); $('#tr-res .option')?.setAttribute('aria-current', 'true');
@@ -309,7 +310,7 @@ async function tuileRdv() {
   l.sort((a, b) => a[1] - b[1]); RDV = l[0] || null;
   if (!RDV) { $('#t-rdv').innerHTML = `<span class="w-c">${IC.agenda}</span>`; carteRdv(); return; }
   const ligne = ([e, t, k]) => { const jour = k === ymd(new Date()) ? '' : jourFr(midi(k), { weekday: 'short', day: 'numeric' }) + ' ';
-    return `<span class="ag-l"><b class="w-h">${esc(jour)}${esc(e.h || '')}</b><span class="w-ti">${esc(e.t || '')}</span></span>`; };
+    return `<span class="ag-l"><b class="w-h">${esc(jour)}${esc(e.h || '')}</b><span class="w-ti">${P.marque(e)}${esc(e.t || '')}</span></span>`; };
   let it = '';
   const [e, t] = RDV;
   if (e.l && e.h && t - now < 36 * 36e5) { const r = await P.planifier(e, t); if (r?.it) { const dep = Date.parse(r.it.startTime), legs = r.it.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
@@ -404,7 +405,28 @@ function bande(z, cliquable) {
   z.innerHTML = l.join('');
 }
 function moisH() { bande($('#h-bande'), true); tuileHiit(); }
-$('#h-bande').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const n = NIV(); n[b.dataset.j] = ((n[b.dataset.j] || 0) + 1) % 4; if (!n[b.dataset.j]) delete n[b.dataset.j]; garde('hiit-niveaux', n); navigator.vibrate?.(15); moisH(); };
+/* HIIT ⇄ agenda : chaque jour actif crée un rendez-vous sport « HIIT » ; un rendez-vous sport passé allume le jour ; supprimer le rendez-vous HIIT efface le jour */
+const SPORT = /\b(hiit|sport|muscu\w*|fitness|crossfit|gym|entra[iî]nement)\b/i;
+function versAgenda(k) {
+  const n = NIV(), s = garde('hiit-' + k) || {}, id = 'hiit-' + k, auto = new Set(garde('hiit-auto') || []);
+  const resume = [...document.querySelectorAll('.h-bloc')].filter(b => s[b.dataset.ex]).map(b => b.getAttribute('aria-label') + ' ' + s[b.dataset.ex]).join(' · ');
+  const l = P.EV.slice(), i = l.findIndex(e => e.id === id), avant = JSON.stringify(l[i] || null);
+  if (n[k]) { const e = { ...(l[i] || { id, t: 'HIIT', d: k }), s: 1 }; if (resume) e.n = resume; else delete e.n; if (i < 0) l.push(e); else l[i] = e; auto.add(k); }
+  else if (i >= 0) { l.splice(i, 1); auto.delete(k); }
+  garde('hiit-auto', [...auto]);
+  if (JSON.stringify(l.find(e => e.id === id) || null) !== avant) P.majEV(l);
+}
+function depuisAgenda() {
+  const n = NIV(), vus = new Set(garde('hiit-vus') || []), auto = new Set(garde('hiit-auto') || []), auj = ymd(new Date()), min = ymd(new Date(Date.now() - 30 * 864e5));
+  let ch = false;
+  for (const k of [...auto]) if (!P.EV.some(e => e.id === 'hiit-' + k)) { auto.delete(k); delete n[k]; localStorage.removeItem('polis.hiit-' + k); ch = true; }
+  for (const e of [...P.EV, ...P.EXT]) { if (!e.d || e.d > auj || e.d < min || String(e.id).startsWith('hiit-')) continue; if (!(e.s || SPORT.test(e.t || ''))) continue;
+    const v = e.id + '|' + e.d; if (vus.has(v)) continue; vus.add(v); if (!n[e.d]) { n[e.d] = 1; ch = true; } }
+  garde('hiit-vus', [...vus].slice(-400)); garde('hiit-auto', [...auto]);
+  if (ch) { garde('hiit-niveaux', n); bande($('#h-bande'), true); blocs(); }
+}
+addEventListener('polis-agenda', depuisAgenda);
+$('#h-bande').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const n = NIV(); n[b.dataset.j] = ((n[b.dataset.j] || 0) + 1) % 4; if (!n[b.dataset.j]) delete n[b.dataset.j]; garde('hiit-niveaux', n); navigator.vibrate?.(15); moisH(); versAgenda(b.dataset.j); };
 function tuileHiit() {
   const z = $('#t-hiit'); if (!z) return; const s = garde('hiit-' + ymd(new Date())) || {};
   z.innerHTML = `<span class="hb-l" aria-hidden="true"></span><span class="th-n">${[...document.querySelectorAll('.h-bloc')].map(b => { const v = s[b.dataset.ex] || 0, m = +b.dataset.max; return `<span class="th${v >= m ? ' plein' : v ? ' entame' : ''}" aria-label="${esc(b.getAttribute('aria-label'))} ${v}">${b.querySelector('svg').outerHTML}<b>${v}</b></span>`; }).join('')}</span>`;
@@ -412,9 +434,12 @@ function tuileHiit() {
 }
 const cle = () => 'hiit-' + ymd(new Date());
 function blocs() { tuileHiit(); const s = garde(cle()) || {}; document.querySelectorAll('.h-bloc').forEach(b => { const v = s[b.dataset.ex] || 0; b.querySelector('.h-n').textContent = v; b.classList.toggle('plein', v >= +b.dataset.max); b.classList.toggle('entame', v > 0); }); }
-$('#h-blocs').onclick = e => { const b = e.target.closest('.h-bloc'); if (!b) return; const s = garde(cle()) || {}, max = +b.dataset.max; s[b.dataset.ex] = ((s[b.dataset.ex] || 0) + 1) % (max + 1); garde(cle(), s); navigator.vibrate?.(s[b.dataset.ex] === max ? [30, 40, 30] : 15); blocs(); };
+$('#h-blocs').onclick = e => { const b = e.target.closest('.h-bloc'); if (!b) return; const s = garde(cle()) || {}, max = +b.dataset.max; s[b.dataset.ex] = ((s[b.dataset.ex] || 0) + 1) % (max + 1); garde(cle(), s); navigator.vibrate?.(s[b.dataset.ex] === max ? [30, 40, 30] : 15);
+  const k = ymd(new Date()), n = NIV(), tot = Object.values(s).reduce((a, x) => a + x, 0);
+  if (tot && !n[k]) { n[k] = 1; garde('hiit-niveaux', n); bande($('#h-bande'), true); }
+  blocs(); versAgenda(k); };
 addEventListener('polis-vue', e => { if (e.detail === 'hiit') { moisH(); blocs(); } });
-moisH(); blocs();
+moisH(); blocs(); depuisAgenda();
 addEventListener('polis-vue', e => { if (e.detail === 'console') tuileHiit(); });
 }
 

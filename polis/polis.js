@@ -27,8 +27,8 @@ function horloge(){
 }
 
 /* ---------- Navigation ---------- */
-const VUES=['console','meteo','planning','trajet','transports','postits','hiit'];
-function vue(){const v=VUES.includes(location.hash.slice(1))?location.hash.slice(1):'console';
+const VUES=['console','meteo','planning','trajet','postits','hiit'],ALIAS={transports:'trajet',departs:'trajet'};
+function vue(){const h=location.hash.slice(1),v=VUES.includes(h)?h:ALIAS[h]||'console';if(ALIAS[h])requestAnimationFrame(()=>$('#departs')?.scrollIntoView());
   for(const n of VUES)$('#'+n).hidden=n!==v;
   document.querySelectorAll('nav button[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
@@ -99,7 +99,7 @@ function alertes(lignesIci){
   const now=Date.now()/1e3;
   const a=ALERTES.filter(x=>!x.periodes.length||x.periodes.some(p=>(!p[0]||p[0]<=now+86400)&&(!p[1]||p[1]>=now)))
     .filter(x=>!lignesIci||x.lignes.some(l=>lignesIci.has(l)));
-  $('#perturb summary').textContent=`Perturbations${lignesIci?' sur ces lignes':''} (${a.length})`;
+  {const z=$('#perturb summary');z._i??=z.querySelector('svg')?.outerHTML||'';z.innerHTML=`${z._i}<b>${a.length}</b>`;z.setAttribute('aria-label',`Perturbations${lignesIci?' sur ces lignes':''} : ${a.length}`)}
   $('#alertes').innerHTML=a.map(x=>`<div class="alerte"><p>${x.lignes.slice(0,12).map(i=>{const l=IDX.lignes[i];return `<span class="badge" style="${couleurs(l)}">${esc(l[1])}</span>`}).join(' ')} <small class="rep">${esc(RESEAU[x.reseau])}</small></p><p><b>${esc(x.titre)}</b></p>${x.texte&&x.texte!==x.titre?`<p>${esc(x.texte)}</p>`:''}</div>`).join('')||'<p class="vide">Zéro perturbation signalée.</p>';
 }
 
@@ -147,20 +147,22 @@ function agenda(){
     const g=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\S+ )1 /,'$11er ');return r?r+', '+g:g};
   $('#ev').innerHTML=cles.map(k=>{const l=(par.get(k)||[]).sort((a,b)=>(a.h||'').localeCompare(b.h||''));
     return `<h3 class="jour${k===auj?' auj':''}">${esc(nomJ(k))}</h3><ul class="ev">${l.map(e=>`<li><span class="h">${e.h?esc(e.h):'Journée'}${e.h2&&(!e.d2||e.d2===e.d)?`<small>→ ${esc(e.h2)}</small>`:''}</span>
-      ${e.src?`<span class="ti">${esc(e.t||'Sans titre')}${e.l?`<small>${esc(e.l)}</small>`:''}</span>`:`<button class="ti" data-e="${esc(e.id)}">${esc(e.t)}${e.l?`<small>${esc(e.l)}</small>`:''}</button>`}
+      ${e.src?`<span class="ti">${esc(e.t||'Sans titre')}${e.l?`<small>${esc(e.l)}</small>`:''}</span>`:`<button class="ti" data-e="${esc(e.id)}">${marque(e)}${esc(e.t)}${e.l?`<small>${esc(e.l)}</small>`:''}</button>`}
       <span class="src${e.src?' ext':''}" title="${e.src?'Calendrier externe':'Agenda Polis'}"></span>${e.l&&e.h?(t=>`<div class="trajet" id="tr-${esc(cleEv(e,t))}" data-k="${esc(e.id+'|'+t)}" tabindex="0" role="button" aria-label="Itinéraire détaillé"></div>`)(dateParis(k,e.h)):''}</li>`).join('')||'<li class="vide" style="display:block">Journée libre.</li>'}</ul>`}).join('');
   trajetsAgenda();window.dispatchEvent(new Event('polis-agenda'));
 }
+const MQ={a:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',s:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'};
+const marque=e=>['a','s'].filter(k=>e[k]).map(k=>`<svg class="mq mq-${k}" viewBox="0 0 24 24" aria-label="${k==='a'?'amour':'sport'}" role="img" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${MQ[k]}</svg>`).join('');
 const dlg=$('#dlg'),frm=$('#frm');let edite=null;
 function editer(e,pre){edite=e;frm.reset();const n=new Date(Date.now()+36e5);
   const v=e||pre||{d:ymd(n),h:pad(new Date(n.toLocaleString('en-US',{timeZone:'Europe/Paris'})).getHours())+':00'};
-  for(const k of ['t','d','h','d2','h2','l','n'])frm.elements[k].value=v[k]||'';
+  for(const k of ['t','d','h','d2','h2','l','n'])frm.elements[k].value=v[k]||'';for(const k of ['a','s'])frm.elements[k].checked=!!v[k];
   $('#sup').hidden=!e;dlg.showModal();frm.elements.t.focus()}
 $('#ajout').onclick=()=>editer(null);
 $('#ann').onclick=()=>dlg.close();
 $('#ev').addEventListener('click',x=>{const b=x.target.closest('[data-e]');if(b)editer(EV.find(e=>e.id===b.dataset.e))});
 frm.onsubmit=x=>{x.preventDefault();const o={id:edite?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
-  for(const k of ['t','d','h','d2','h2','l','n']){const val=frm.elements[k].value.trim();if(val)o[k]=val}
+  for(const k of ['t','d','h','d2','h2','l','n']){const val=frm.elements[k].value.trim();if(val)o[k]=val}for(const k of ['a','s'])if(frm.elements[k].checked)o[k]=1;
   EV=EV.filter(e=>e.id!==o.id).concat(o);garde('agenda',EV);dlg.close();agenda()};
 $('#sup').onclick=()=>{const e=edite;EV=EV.filter(x=>x.id!==e.id);garde('agenda',EV);dlg.close();agenda();
   toast(`« ${e.t} » supprimé`,()=>{EV.push(e);garde('agenda',EV);agenda()})};
@@ -425,6 +427,7 @@ meteo();setInterval(meteo,9e5);
 soleil();setInterval(soleil,6e4);
 agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#console').hidden)agenda()},12e4);
 window.P2={get IDX(){return IDX},donnees:json,couleurs,picto,RESEAU};
-window.P={planifier,$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
+function majEV(l){EV=l;garde('agenda',EV);agenda()}
+window.P={planifier,marque,majEV,$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
 window.dispatchEvent(new Event('polis-pret'));
 }
