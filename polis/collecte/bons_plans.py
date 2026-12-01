@@ -154,7 +154,7 @@ import re
 import html as _html
 import xml.etree.ElementTree as ET
 
-FLUX = [("Voyages Pirates", "https://www.voyagespirates.fr/feed/"), ("Secret Flying", "https://www.secretflying.com/euro-deals/feed/"),
+FLUX = [("Voyages Pirates", "https://www.voyagespirates.fr/feed/"),
         ("Fly4free", "https://www.fly4free.com/feed/")]
 PRIX = re.compile(r"(?:(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:€|eur\b|euros?))|(?:€\s?(\d{1,4}(?:[.,]\d{1,2})?))", re.I)
 
@@ -191,8 +191,13 @@ def flux():
                 continue
             t = texte.lower()
             hotel = any(w in t for w in ("hôtel", "hotel", "séjour", "nuits", "nuit", "all inclusive", "tout inclus", "airbnb"))
-            mode = "train" if any(w in t for w in ("train", "tgv", "ouigo", "trenitalia")) else "car" if any(w in t for w in (" bus", " car ", "flixbus")) else "avion" if any(w in t for w in ("vol", "flight", "avion", "aller-retour", "return")) else "sejour"
-            offres.append({"m": mode, "v": titre[:90], "p": "", "z": "forfait", "hotel": hotel, "tls": "toulouse" in t,
+            tl = titre.lower()
+            mode = ("avion" if re.search(r"\bvols?\b|flight|avion|a/r", tl) else "train" if re.search(r"\btrain|tgv|ouigo|eurostar", t)
+                    else "car" if re.search(r"flixbus|autocar|blablacar|\ben bus\b", t) else "avion" if re.search(r"\bvols?\b|flights?\b", t) else "sejour")
+            depart_ici = bool(re.search(r"toulouse|blagnac|depuis la france|from france|au départ de (?:paris|toulouse|bordeaux|lyon|marseille|nantes|montpellier)|from (?:paris|toulouse|bordeaux|lyon|marseille|nice|nantes)", t))
+            if src != "Voyages Pirates" and mode != "sejour" and not depart_ici:
+                continue  # vols au départ d'autres pays : hors sujet
+            offres.append({"m": mode, "v": titre[:90], "p": "", "z": "forfait", "hotel": hotel or mode == "sejour", "tls": "toulouse" in t or "blagnac" in t,
                            "aller": {"d": it.findtext("pubDate") or "", "prix": prix}, "retour": {"d": "", "prix": 0}, "total": prix,
                            "lien": (it.findtext("link") or "").strip(), "src": src})
             n += 1
@@ -211,20 +216,31 @@ def sncf():
             ids.append(r["dataset_id"])
     journal.append("sncf, jeux de tarifs : " + ", ".join(ids))
     for i in ids:
-        d = get(f"{SNCF}/{i}/records?" + urllib.parse.urlencode({"where": 'search(origine,"Toulouse") OR search(gare_origine,"Toulouse")', "limit": 100}), essais=1) \
-            or get(f"{SNCF}/{i}/records?" + urllib.parse.urlencode({"q": "Toulouse", "limit": 100}), essais=1)
-        res = (d or {}).get("results") or []
+        res = []
+        for off in range(0, 1000, 100):
+            d = get(f"{SNCF}/{i}/records?" + urllib.parse.urlencode({"where": 'gare_origine like "TOULOUSE%"', "limit": 100, "offset": off}), essais=1)
+            lot = (d or {}).get("results") or []
+            res += lot
+            if len(lot) < 100:
+                break
         if not res:
             continue
-        journal.append(f"sncf {i}, champs : {sorted(res[0])}")
+        journal.append(f"sncf {i} : {len(res)} lignes depuis Toulouse, exemple {json.dumps(res[0], ensure_ascii=False)[:240]}")
         par = {}
         for r in res:
-            o = next((str(v) for k, v in r.items() if "origine" in k and v), "")
-            de = next((str(v) for k, v in r.items() if "destination" in k and v), "")
-            nums = [float(v) for k, v in r.items() if ("prix" in k or "tarif" in k) and "max" not in k and isinstance(v, (int, float)) and v > 0]
+            o = str(r.get("gare_origine") or next((v for k, v in r.items() if "origine" in k and v), ""))
+            de = str(r.get("gare_destination") or next((v for k, v in r.items() if "destination" in k and v), ""))
+            nums = []
+            for k, v in r.items():
+                if ("prix" in k or "tarif" in k) and "max" not in k:
+                    try:
+                        if float(str(v).replace(",", ".")) > 0:
+                            nums.append(float(str(v).replace(",", ".")))
+                    except ValueError:
+                        pass
             if "toulouse" not in o.lower() or not de or not nums:
                 continue
-            v = de.title().split(" ")[0] if de.isupper() else de
+            v = re.split(r"[ (-]", de.strip().title())[0]
             ouigo = "ouigo" in json.dumps(r).lower()
             p = min(nums)
             if v not in par or p < par[v][0]:
