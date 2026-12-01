@@ -27,11 +27,11 @@ function horloge(){
 }
 
 /* ---------- Navigation ---------- */
-const VUES=['console','meteo','planning','trajet','transports','postits'];
+const VUES=['console','meteo','planning','trajet','transports','postits','hiit'];
 function vue(){const v=VUES.includes(location.hash.slice(1))?location.hash.slice(1):'console';
   for(const n of VUES)$('#'+n).hidden=n!==v;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
+  document.querySelectorAll('nav button[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
 addEventListener('hashchange',vue);
 
 /* ---------- Transports ---------- */
