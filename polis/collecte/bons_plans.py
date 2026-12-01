@@ -303,7 +303,9 @@ def geo_tripadvisor(l):
             break
     for v, _p in vus:
         for lg in ("fr", "en"):
-            q = 'SELECT ?ta ?pop WHERE { ?c rdfs:label "%s"@%s ; wdt:P3134 ?ta . OPTIONAL { ?c wdt:P1082 ?pop } }' % (v.replace('"', ""), lg)
+            q = ('SELECT ?ta ?pop WHERE { ?c rdfs:label "%s"@%s ; wdt:P3134 ?ta ; wdt:P17 ?pays . ?pays wdt:P297 "%s" . OPTIONAL { ?c wdt:P1082 ?pop } }'
+                 % (v.replace('"', ""), lg, _p) if _p else
+                 'SELECT ?ta ?pop WHERE { ?c rdfs:label "%s"@%s ; wdt:P3134 ?ta . OPTIONAL { ?c wdt:P1082 ?pop } }' % (v.replace('"', ""), lg))
             try:
                 req = urllib.request.Request("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": q, "format": "json"}),
                                              headers={"User-Agent": "Polis/1.0 (https://mauktenieb.github.io/polis/; github.com/MaukTenieb)", "Accept": "application/sparql-results+json"})
@@ -331,7 +333,7 @@ def geo_tripadvisor(l):
 def hotels(l):
     """Prix d'hôtel réel aux dates du voyage : API publique gratuite Xotelo (données TripAdvisor, data.xotelo.com).
     Pour chaque destination datée parmi les 30 moins chères : ville -> location_key -> 30 hôtels « meilleur rapport »
-    -> tarifs réels des 4 moins chers aux dates aller/retour -> le moins cher, total du séjour."""
+    -> tarifs réels des 8 premiers aux dates aller/retour -> le moins cher, total du séjour."""
     X = "https://data.xotelo.com/api"
     cles, n = geo_tripadvisor(l), 0
     for o in l:
@@ -357,7 +359,7 @@ def hotels(l):
         liste = (((d or {}).get("result") or {}).get("list") or [])
         liste.sort(key=lambda h: (h.get("price_ranges") or {}).get("minimum") or 1e9)
         best = None
-        for h in liste[:4]:
+        for h in liste[:8]:
             q = get(f"{X}/rates?" + urllib.parse.urlencode({"hotel_key": h["key"], "chk_in": a, "chk_out": r, "currency": "EUR", "adults": 1}), essais=1)
             if not any("exemple de tarifs" in j for j in journal):
                 journal.append("xotelo, exemple de tarifs : " + json.dumps({"pr": h.get("price_ranges"), "q": q}, ensure_ascii=False)[:500])
