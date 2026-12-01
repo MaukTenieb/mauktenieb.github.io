@@ -136,6 +136,16 @@ await cas("bons-plans", async (p, m) => {
   if (!m.offres) throw new Error("zéro bon plan publié"); if (m.prix.some((x, i) => i && x < m.prix[i - 1])) throw new Error("classement par prix faux");
 }, [390, 844], "light");
 
+await cas("hors-ligne", async (p, m) => {
+  await p.goto(SITE); await p.waitForFunction(() => navigator.serviceWorker?.ready.then(() => true), null, { timeout: 20000 });
+  await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 }); await p.waitForTimeout(2500);
+  await p.context().setOffline(true); await p.reload(); await p.waitForTimeout(2000);
+  m.boutons = await p.locator("nav button").count(); m.classe = await p.evaluate(() => document.documentElement.className);
+  m.figurine = await p.evaluate(() => document.querySelector("#ik-fig")?.naturalWidth || 0);
+  await p.context().setOffline(false);
+  if (m.boutons < 8 || !/hors-ligne/.test(m.classe)) throw new Error("appli indisponible hors ligne : " + JSON.stringify(m));
+}, [390, 844], "light");
+
 // 5. Planning : cinq vues
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
   await cas("planning", async (p, m) => {

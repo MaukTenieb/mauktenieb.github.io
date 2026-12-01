@@ -1,0 +1,77 @@
+/* Polis : réflexes. Figurine Insert Koin selon le ciel (parapluie, sommeil, saut sur bon plan), « pars maintenant »
+   (notification à l'heure de départ calculée, alarme dans le calendrier du téléphone), mode hors ligne (service worker). */
+{
+const { $, esc, garde, hm } = window.P;
+const svg = (p, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+
+/* ---------- Hors ligne ---------- */
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const reseau = () => document.documentElement.classList.toggle('hors-ligne', !navigator.onLine);
+addEventListener('online', reseau); addEventListener('offline', reseau); reseau();
+
+/* ---------- Figurine météo ---------- */
+const ik = document.querySelector('.nav-ik'), fx = document.createElement('i'); fx.className = 'ik-fx'; fx.setAttribute('aria-hidden', 'true'); ik?.append(fx);
+const PARAPLUIE = svg('<path d="M3 11a9 9 0 0 1 18 0z" fill="currentColor"/><path d="M12 11v7a2 2 0 0 0 4 0"/>', 'ik-pluie');
+const ZZ = '<b class="ik-zz"><i>z</i><i>z</i></b>';
+function humeur() {
+  const m = window.METEO_C; if (!m?.a || !ik) return;
+  const h = m.a.hourly || {}, now = Date.now(); let pluie = (m.c.precipitation || 0) >= .1;
+  (h.time || []).forEach((t, i) => { const d = P.dateParis(t.slice(0, 10), t.slice(11, 16)); if (d >= now - 18e5 && d <= now + 36e5 && (h.precipitation?.[i] || 0) >= .2) pluie = true; });
+  const nuit = m.c.is_day === 0;
+  ik.classList.toggle('ik-pluie-on', pluie); ik.classList.toggle('ik-nuit', nuit && !pluie);
+  fx.innerHTML = pluie ? PARAPLUIE : nuit ? ZZ : '';
+  ik.setAttribute('aria-label', 'Insert Koin' + (pluie ? ' — pluie dans l\'heure' : nuit ? ' — nuit' : ''));
+}
+addEventListener('polis-meteo', humeur); humeur(); setInterval(humeur, 6e5);
+async function saut() {
+  try { const r = await fetch('https://raw.githubusercontent.com/MaukTenieb/mauktenieb.github.io/polis-bons-plans/bons-plans.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const l = (await r.json()).offres || [], min = Math.min(...l.filter(o => o.z !== 'forfait').map(o => o.total)); if (!isFinite(min)) return;
+    const avant = garde('bp-min'); garde('bp-min', min);
+    if (avant && min < avant - .5 && ik) { ik.classList.remove('ik-saut'); void ik.offsetWidth; ik.classList.add('ik-saut'); ik.dataset.bp = Math.round(min) + ' €'; }
+  } catch (e) {}
+}
+setTimeout(saut, 4000); setInterval(saut, 36e5);
+
+/* ---------- Pars maintenant ---------- */
+const AVANT = 10 * 6e4; /* prévenir 10 min avant l'heure de départ */
+const envoyes = () => new Set(garde('notifs') || []);
+function partir(r) { return Date.parse(r.it.startTime); }
+function texte(r, titre) { const l = (r.it.legs || []).filter(g => g.mode !== 'WALK')[0];
+  return { titre: `${hm(partir(r))} ↦ ${titre || r.dest?.n || ''}`, corps: `${l ? (l.routeShortName || l.displayName || '') + ' ' + (l.from?.name || '') + ' → ' + (l.headsign || l.to?.name || '') + ' · ' : ''}${hm(Date.parse(r.it.endTime))} ${r.dest?.n || ''}` }; }
+async function notifier(cle, r) {
+  const ev = [...P.EV, ...P.EXT].find(e => cle.startsWith(e.id + '|')), t = texte(r, ev?.t);
+  const o = { body: t.corps, tag: 'pars-' + cle, icon: 'icone-192.png', badge: 'icone-192.png', vibrate: [120, 60, 120], requireInteraction: true };
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(t.titre, o); else new Notification(t.titre, o); } catch (e) {}
+}
+function verifier() {
+  if (!garde('notif-on') || Notification?.permission !== 'granted') return;
+  const vu = envoyes(), now = Date.now();
+  for (const [cle, r] of P.TRAJETS) { if (cle.startsWith('libre|') || !r?.it) continue; const d = partir(r);
+    if (now >= d - AVANT && now < d + 3e5 && !vu.has(cle + '@' + d)) { vu.add(cle + '@' + d); notifier(cle, r); } }
+  garde('notifs', [...vu].slice(-200));
+}
+setInterval(verifier, 3e4); document.addEventListener('visibilitychange', verifier);
+const cloche = $('#notif-btn');
+function etatCloche() { if (!cloche) return; const on = !!garde('notif-on') && window.Notification?.permission === 'granted'; cloche.setAttribute('aria-pressed', on); }
+cloche?.addEventListener('click', async () => {
+  if (!('Notification' in window)) { P.toast('Notifications indisponibles sur ce navigateur'); return; }
+  if (garde('notif-on') && Notification.permission === 'granted') { garde('notif-on', false); etatCloche(); return; }
+  const p = await Notification.requestPermission(); garde('notif-on', p === 'granted'); etatCloche(); if (p === 'granted') verifier();
+});
+etatCloche();
+
+/* Alarme dans le calendrier du téléphone : fichier .ics avec rappels à -10 min et à l'heure de départ */
+const ics = d => new Date(d).toISOString().replace(/[-:]|\.\d+/g, '');
+$('#pt-alarme')?.addEventListener('click', async () => {
+  const r = P.courant; if (!r?.it) return; const d = partir(r), t = texte(r);
+  const s = v => String(v).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+  const c = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Polis//FR', 'BEGIN:VEVENT', `UID:polis-${d}-${Math.random().toString(36).slice(2)}`, `DTSTAMP:${ics(Date.now())}`,
+    `DTSTART:${ics(d)}`, `DTEND:${ics(Date.parse(r.it.endTime))}`, `SUMMARY:${s(t.titre)}`, `DESCRIPTION:${s(t.corps)}`, `LOCATION:${s(r.dest?.n || '')}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${s(t.titre)}`, 'TRIGGER:-PT10M', 'END:VALARM', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${s(t.titre)}`, 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const f = new File([c], `partir-${hm(d).replace(':', 'h')}.ics`, { type: 'text/calendar' });
+  try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+});
+window.PolisReflexes = { humeur, verifier, texte };
+}

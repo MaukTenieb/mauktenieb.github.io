@@ -1,0 +1,29 @@
+/* Polis hors ligne : coquille en cache (mise à jour en arrière-plan), données en réseau d'abord avec repli sur la dernière copie, tuiles de carte vues gardées. */
+const V = 'polis-v1', DONNEES = 'polis-donnees', TUILES = 'polis-tuiles', MAX_TUILES = 600;
+const COQUILLE = ["./", "index.html", "polis.css", "polis.js", "console.js", "inventaire.js", "sauvegarde.js", "reflexes.js", "manifest.webmanifest", "icone-192.png", "lib/leaflet/leaflet.css", "lib/leaflet/leaflet.js", "lib/police/atkinson-hyperlegible-latin-400-normal.woff2", "lib/police/atkinson-hyperlegible-latin-700-normal.woff2", "fig/aube.webp", "fig/auvergne.webp", "fig/c7h5n3o6.webp", "fig/cadaversynod.webp", "fig/croisierenoire.webp", "fig/dogxim.webp", "fig/grandcolonel.webp", "fig/hatraloves.webp", "fig/honeybuzzard.webp", "fig/maidencall.webp", "fig/malika.webp", "fig/naphta.webp", "fig/plagueofjustinian.webp", "fig/poisonedwell.webp", "fig/silentpact.webp", "fig/truce.webp", "fig/tsuipen.webp", "fig/unklemaukie.webp"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => ![V, DONNEES, TUILES].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const delai = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), ms))]);
+async function reseauDabord(req) {
+  const c = await caches.open(DONNEES);
+  try { const r = await delai(fetch(req), 8000); if (r.ok) { c.put(req, r.clone()); c.keys().then(k => { if (k.length > 200) k.slice(0, k.length - 200).forEach(x => c.delete(x)); }); } return r; }
+  catch (e) { const m = await c.match(req, { ignoreSearch: false }); if (m) return m; throw e; }
+}
+async function tuile(req) {
+  const c = await caches.open(TUILES), m = await c.match(req); if (m) return m;
+  const r = await fetch(req); if (r.ok || r.type === 'opaque') { c.put(req, r.clone()); c.keys().then(k => { if (k.length > MAX_TUILES) k.slice(0, k.length - MAX_TUILES).forEach(x => c.delete(x)); }); }
+  return r;
+}
+async function coquille(req) {
+  const c = await caches.open(V), m = await c.match(req, { ignoreSearch: true });
+  const frais = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
+  return m || (await frais) || (req.mode === 'navigate' ? c.match('index.html') : Response.error());
+}
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.hostname === 'tile.openstreetmap.org') return e.respondWith(tuile(r));
+  if (u.origin === location.origin && u.pathname.startsWith(new URL('./', location).pathname)) return e.respondWith(coquille(r));
+  if (/raw\.githubusercontent\.com|api\.open-meteo\.com|api\.transitous\.org|api-adresse\.data\.gouv\.fr|data\.geopf\.fr/.test(u.hostname)) return e.respondWith(reseauDabord(r));
+});
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => l[0] ? l[0].focus() : self.clients.openWindow('./#planning'))); });
