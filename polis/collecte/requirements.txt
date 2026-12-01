@@ -1,0 +1,3 @@
+# Dépendances figées par empreinte (pip --require-hashes)
+gtfs-realtime-bindings==1.0.0 --hash=sha256:0a9b57a103a5401895b65b6051344003b5fb213523ea4383596be017e6d67e2d
+protobuf==6.33.6 --hash=sha256:e9db7e292e0ab79dd108d7f1a94fe31601ce1ee3f7b79e0692043423020b0593

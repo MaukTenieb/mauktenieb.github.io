@@ -17,6 +17,7 @@ RAYON_KM = 40
 FENETRE = (-120, 150 * 60)  # secondes autour de maintenant
 CACHE = os.environ.get("POLIS_CACHE", "cache")
 SORTIE = os.environ.get("POLIS_SORTIE", "sortie")
+MAX_OCTETS = 400 * 1024 * 1024  # garde-fou contre un fichier démesuré
 UA = {"User-Agent": "Polis/1.0 (+https://mauktenieb.github.io/polis/)"}
 
 RESEAUX = [
@@ -34,9 +35,14 @@ statut = {"genere": 0, "reseaux": {}, "erreurs": []}
 
 
 def lire(url, timeout=90):
+    if not url.startswith("https://"):
+        raise ValueError("adresse refusée : https seulement")
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+        data = r.read(MAX_OCTETS + 1)
+    if len(data) > MAX_OCTETS:
+        raise ValueError("fichier trop lourd")
+    return data
 
 
 def ressources(slug):
