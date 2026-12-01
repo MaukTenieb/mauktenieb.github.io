@@ -332,11 +332,12 @@ def main():
     statut["cors"] = {}
     for nom_s, url in [("transitous", "https://api.transitous.org/api/v1/geocode?text=Capitole%20Toulouse"),
                        ("adresse", "https://api-adresse.data.gouv.fr/search/?q=Capitole%20Toulouse&limit=1"),
-                       ("open-meteo", "https://api.open-meteo.com/v1/forecast?latitude=43.6&longitude=1.44&current=temperature_2m")]:
+                       ("open-meteo", "https://api.open-meteo.com/v1/forecast?latitude=43.6&longitude=1.44&current=temperature_2m"),
+                       ("site-polis", "https://mauktenieb.github.io/polis/polis.js")]:
         try:
             req = urllib.request.Request(url, headers={**UA, "Origin": "https://mauktenieb.github.io"})
             with urllib.request.urlopen(req, timeout=20) as r:
-                statut["cors"][nom_s] = [r.status, r.headers.get("Access-Control-Allow-Origin")]
+                statut["cors"][nom_s] = [r.status, r.headers.get("Access-Control-Allow-Origin"), r.headers.get("Last-Modified")]
         except Exception as e:
             statut["cors"][nom_s] = [0, str(e)[:120]]
     index.sort(key=lambda x: x[2])
