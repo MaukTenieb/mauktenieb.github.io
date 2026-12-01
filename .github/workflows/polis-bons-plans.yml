@@ -22,7 +22,7 @@ jobs:
         with: {python-version: '3.12'}
       - name: Collecte des tarifs
         continue-on-error: true
-        env: {POLIS_SORTIE: sortie}
+        env: {POLIS_SORTIE: sortie, POLIS_TP: '${{ secrets.POLIS_TP }}'}
         run: python -I polis/collecte/bons_plans.py 2>&1 | tee journal.txt
         shell: bash -o pipefail {0}
       - name: Publication sur polis-bons-plans

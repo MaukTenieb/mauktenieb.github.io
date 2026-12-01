@@ -121,9 +121,11 @@ addEventListener('polis-vue', e => { if (e.detail === 'inventaire') dessiner(); 
 
 /* ---------- Bons plans : aller-retour depuis Toulouse, classés par prix ---------- */
 const AVION = '<path d="M2 16l20-6-2-3-7 2-5-6H6l3 7-5 2-2-2H1l1 6z"/>';
-const PM = m => m === 'avion' ? ic(AVION) : window.P2.picto(m);
-const ZN = { fr: ['France', '<path d="M12 2l8 5v10l-8 5-8-5V7z"/>'], eu: ['Europe', '<circle cx="12" cy="12" r="9" stroke-dasharray="1.5 3.2"/>'], monde: ['Monde', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'] };
-let BP = null, filtre = garde('bp-filtre') || { m: ['avion', 'train', 'car'], z: ['fr', 'eu', 'monde'] };
+const SEJ = '<path d="M3 6v14M3 16h18v4M21 16v-3a3 3 0 0 0-3-3H10v6"/><circle cx="6.5" cy="12" r="1.5"/>';
+const PM = m => m === 'avion' ? ic(AVION) : m === 'sejour' ? ic(SEJ) : window.P2.picto(m);
+const ZN = { fr: ['France', '<path d="M12 2l8 5v10l-8 5-8-5V7z"/>'], eu: ['Europe', '<circle cx="12" cy="12" r="9" stroke-dasharray="1.5 3.2"/>'], monde: ['Monde', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'], forfait: ['Forfaits transport + hôtel', '<path d="M3 6v14M3 16h18v4M21 16v-3a3 3 0 0 0-3-3H10v6"/><circle cx="6.5" cy="12" r="1.5"/>'] };
+let BP = null, filtre = garde('bp-filtre') || { m: ['avion', 'train', 'car', 'sejour'], z: ['fr', 'eu', 'monde', 'forfait'] };
+if (!filtre.v2) { filtre.m = [...new Set([...filtre.m, 'sejour'])]; filtre.z = [...new Set([...filtre.z, 'forfait'])]; filtre.v2 = 1; }
 const jr = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).replace('.', ''); };
 async function bons() {
   const z = $('#bp'); if (!z) return;
@@ -135,14 +137,16 @@ async function bons() {
   z.innerHTML = l.length ? `<ol class="bp-l">${l.map(o => {
     const a = (o.aller.d || '').slice(0, 10), r = (o.retour.d || '').slice(0, 10);
     const hotel = `https://www.booking.com/searchresults.fr.html?${new URLSearchParams({ ss: o.v, checkin: a, checkout: r, group_adults: 1, no_rooms: 1, order: 'price' })}`;
+    if (o.z === 'forfait') return `<li class="bp bp-fo"><span class="bp-m" aria-label="${o.m}">${PM(o.m)}</span><span class="bp-v"><b>${esc(o.v)}</b>${o.tls ? '<small class="bp-tls">TLS</small>' : ''}</span><span class="bp-d">${o.hotel ? ic(SEJ) : ''}<small>${esc(o.src || '')}</small></span><b class="bp-p">${Math.round(o.total)}<small> €</small></b><span class="bp-j" aria-hidden="true"><i style="width:${Math.max(4, 100 * o.total / max)}%"></i></span><span class="bp-a"><a class="ico" href="${esc(o.lien)}" target="_blank" rel="noopener noreferrer" aria-label="Voir le bon plan">${ic('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>')}</a></span></li>`;
+    const ho = o.hotel && typeof o.hotel === 'object' ? `<span class="bp-h" aria-label="Hôtel dès ${Math.round(o.hotel.prix)} €, total ${Math.round(o.total_hotel)} €">${ic(SEJ)}${Math.round(o.hotel.prix)} € · <b>${Math.round(o.total_hotel)} €</b></span>` : '';
     return `<li class="bp"><span class="bp-m" aria-label="${o.m}">${PM(o.m)}</span><span class="bp-v"><b>${esc(o.v)}</b><small>${esc(o.p)}</small></span>
-      <span class="bp-d">${esc(jr(o.aller.d))} ${ic('<path d="M5 12h14M13 6l6 6-6 6"/>')} ${esc(jr(o.retour.d))}</span>
+      <span class="bp-d">${esc(jr(o.aller.d))} ${ic('<path d="M5 12h14M13 6l6 6-6 6"/>')} ${esc(jr(o.retour.d))}${ho}</span>
       <b class="bp-p">${Math.round(o.total)}<small> €</small></b><span class="bp-j" aria-hidden="true"><i style="width:${Math.max(4, 100 * o.total / max)}%"></i></span>
       <span class="bp-a"><a class="ico" href="${esc(o.lien)}" target="_blank" rel="noopener noreferrer" aria-label="Réserver le transport">${ic('<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>')}</a><a class="ico" href="${esc(hotel)}" target="_blank" rel="noopener noreferrer" aria-label="Hôtels à ces dates, du moins cher au plus cher">${ic('<path d="M3 6v14M3 16h18v4M21 16v-3a3 3 0 0 0-3-3H10v6"/><circle cx="6.5" cy="12" r="1.5"/>')}</a></span></li>`; }).join('')}</ol>`
     : `<p class="vide" aria-label="Zéro offre pour ces filtres">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>')}</p>`;
-  $('#bp-maj').textContent = `⟳ ${new Date(BP.d.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} · Ryanair, FlixBus`;
+  $('#bp-maj').textContent = `⟳ ${new Date(BP.d.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} · ${esc([...new Set((BP.d.offres || []).map(o => (o.src || '').split(' ')[0]).filter(Boolean))].join(', '))}`;
 }
-$('#bp-f').innerHTML = ['avion', 'train', 'car'].map(m => `<button type="button" data-fm="${m}" aria-label="${m}">${PM(m)}</button>`).join('') + '<span class="h-sep" aria-hidden="true"></span>'
+$('#bp-f').innerHTML = ['avion', 'train', 'car', 'sejour'].map(m => `<button type="button" data-fm="${m}" aria-label="${m}">${PM(m)}</button>`).join('') + '<span class="h-sep" aria-hidden="true"></span>'
   + Object.entries(ZN).map(([k, [n, p]]) => `<button type="button" data-fz="${k}" aria-label="${n}">${ic(p)}</button>`).join('');
 $('#bp-f').onclick = e => { const b = e.target.closest('[data-fm],[data-fz]'); if (!b) return; const [g, v] = b.dataset.fm ? ['m', b.dataset.fm] : ['z', b.dataset.fz];
   filtre[g] = filtre[g].includes(v) ? filtre[g].filter(x => x !== v) : filtre[g].concat(v); if (!filtre[g].length) filtre[g] = [v]; garde('bp-filtre', filtre); bons(); };

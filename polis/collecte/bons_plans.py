@@ -149,8 +149,145 @@ def flixbus():
             })
 
 
+# ---------- Flux RSS publics des chasseurs de bons plans : forfaits vol+hôtel, train+hôtel, séjours ----------
+import re
+import html as _html
+import xml.etree.ElementTree as ET
+
+FLUX = [("Voyages Pirates", "https://www.voyagespirates.fr/feed/"), ("Secret Flying", "https://www.secretflying.com/euro-deals/feed/"),
+        ("Fly4free", "https://www.fly4free.com/feed/")]
+PRIX = re.compile(r"(?:(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:€|eur\b|euros?))|(?:€\s?(\d{1,4}(?:[.,]\d{1,2})?))", re.I)
+
+
+def brut(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, "Accept": "application/rss+xml, application/xml"}), timeout=40) as r:
+            return r.read(3_000_000)
+    except Exception as e:  # noqa: BLE001
+        journal.append(f"flux {url} : {type(e).__name__}: {e}")
+        return None
+
+
+def flux():
+    for src, url in FLUX:
+        b = brut(url)
+        if not b:
+            continue
+        try:
+            items = ET.fromstring(b).iter("item")
+        except ET.ParseError as e:
+            journal.append(f"flux {src} illisible : {e}")
+            continue
+        n = 0
+        for it in items:
+            titre = _html.unescape(it.findtext("title") or "").strip()
+            desc = re.sub(r"<[^>]+>", " ", _html.unescape(it.findtext("description") or ""))
+            texte = f"{titre} {desc}"
+            m = PRIX.search(titre) or PRIX.search(desc)
+            if not m:
+                continue
+            prix = float((m.group(1) or m.group(2)).replace(",", "."))
+            if prix < 5:
+                continue
+            t = texte.lower()
+            hotel = any(w in t for w in ("hôtel", "hotel", "séjour", "nuits", "nuit", "all inclusive", "tout inclus", "airbnb"))
+            mode = "train" if any(w in t for w in ("train", "tgv", "ouigo", "trenitalia")) else "car" if any(w in t for w in (" bus", " car ", "flixbus")) else "avion" if any(w in t for w in ("vol", "flight", "avion", "aller-retour", "return")) else "sejour"
+            offres.append({"m": mode, "v": titre[:90], "p": "", "z": "forfait", "hotel": hotel, "tls": "toulouse" in t,
+                           "aller": {"d": it.findtext("pubDate") or "", "prix": prix}, "retour": {"d": "", "prix": 0}, "total": prix,
+                           "lien": (it.findtext("link") or "").strip(), "src": src})
+            n += 1
+        journal.append(f"flux {src} : {n} offres chiffrées")
+
+
+# ---------- SNCF Open Data : tarifs TGV INOUI et OUIGO au départ de Toulouse (licence ODbL) ----------
+SNCF = "https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets"
+
+
+def sncf():
+    ids = ["tarifs-tgv-inoui-ouigo"]
+    cat = get(f"{SNCF}?" + urllib.parse.urlencode({"where": 'search(title,"tarif")', "limit": 30, "select": "dataset_id"}))
+    for r in (cat or {}).get("results", []):
+        if r.get("dataset_id") not in ids and "tgv" in r.get("dataset_id", ""):
+            ids.append(r["dataset_id"])
+    journal.append("sncf, jeux de tarifs : " + ", ".join(ids))
+    for i in ids:
+        d = get(f"{SNCF}/{i}/records?" + urllib.parse.urlencode({"where": 'search(origine,"Toulouse") OR search(gare_origine,"Toulouse")', "limit": 100}), essais=1) \
+            or get(f"{SNCF}/{i}/records?" + urllib.parse.urlencode({"q": "Toulouse", "limit": 100}), essais=1)
+        res = (d or {}).get("results") or []
+        if not res:
+            continue
+        journal.append(f"sncf {i}, champs : {sorted(res[0])}")
+        par = {}
+        for r in res:
+            o = next((str(v) for k, v in r.items() if "origine" in k and v), "")
+            de = next((str(v) for k, v in r.items() if "destination" in k and v), "")
+            nums = [float(v) for k, v in r.items() if ("prix" in k or "tarif" in k) and "max" not in k and isinstance(v, (int, float)) and v > 0]
+            if "toulouse" not in o.lower() or not de or not nums:
+                continue
+            v = de.title().split(" ")[0] if de.isupper() else de
+            ouigo = "ouigo" in json.dumps(r).lower()
+            p = min(nums)
+            if v not in par or p < par[v][0]:
+                par[v] = (p, ouigo)
+        for v, (p, ouigo) in par.items():
+            offres.append({"m": "train", "v": v, "p": "FR", "z": "fr", "aller": {"d": "", "prix": p}, "retour": {"d": "", "prix": p},
+                           "total": round(2 * p, 2), "lien": "https://www.sncf-connect.com/", "src": "SNCF " + ("OUIGO" if ouigo else "TGV INOUI") + " (tarif d'appel)"})
+        if par:
+            break
+
+
+# ---------- Travelpayouts (API officielle, jeton POLIS_TP) : vols toutes compagnies et hôtels ----------
+TP = os.environ.get("POLIS_TP", "").strip()
+
+
+def travelpayouts():
+    if not TP:
+        journal.append("travelpayouts : jeton POLIS_TP absent, source en veille")
+        return
+    h = {**UA, "X-Access-Token": TP}
+    def tp(url):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            journal.append(f"travelpayouts {url.split('?')[0]} : {type(e).__name__}: {e}")
+            return None
+    auj = dt.date.today()
+    for mois in (auj, (auj.replace(day=1) + dt.timedelta(days=32))):
+        d = tp("https://api.travelpayouts.com/aviasales/v3/prices_for_dates?" + urllib.parse.urlencode({
+            "origin": "TLS", "departure_at": mois.strftime("%Y-%m"), "return_at": "", "one_way": "false", "unique": "true",
+            "sorting": "price", "currency": "eur", "limit": 1000, "market": "fr"}))
+        for f in (d or {}).get("data") or []:
+            try:
+                dest = f.get("destination")
+                offres.append({"m": "avion", "v": f.get("destination_name") or dest, "code": dest, "p": f.get("country") or "", "z": "",
+                               "aller": {"d": f.get("departure_at"), "prix": f["price"]}, "retour": {"d": f.get("return_at") or "", "prix": 0},
+                               "total": float(f["price"]), "lien": "https://www.aviasales.com" + f.get("link", ""), "src": "Aviasales"})
+            except (KeyError, TypeError, ValueError):
+                continue
+    journal.append(f"travelpayouts : {sum(o.get('src') == 'Aviasales' for o in offres)} vols")
+
+
+def hotels(l):
+    """Prix d'hôtel le moins cher (2 nuits) pour les 25 meilleures destinations, si le jeton existe."""
+    if not TP:
+        return
+    for o in l[:25]:
+        a = (o["aller"].get("d") or "")[:10]
+        r = (o["retour"].get("d") or "")[:10]
+        if not a or not r or o["z"] == "forfait":
+            continue
+        q = urllib.parse.urlencode({"location": o.get("code") or o["v"], "checkIn": a, "checkOut": r, "currency": "eur", "limit": 3, "token": TP})
+        d = get(f"https://engine.hotellook.com/api/v2/cache.json?{q}", essais=1)
+        if isinstance(d, list) and d:
+            m = min(d, key=lambda x: x.get("priceFrom") or 1e9)
+            if m.get("priceFrom"):
+                o["hotel"] = {"n": m.get("hotelName"), "prix": m["priceFrom"], "etoiles": m.get("stars")}
+                o["total_hotel"] = round(o["total"] + m["priceFrom"], 2)
+
+
 def main():
-    for f in (ryanair, flixbus):
+    for f in (ryanair, flixbus, sncf, travelpayouts, flux):
         try:
             f()
         except Exception as e:  # noqa: BLE001
@@ -161,7 +298,11 @@ def main():
         k = (o["m"], o["v"])
         if k not in garde or o["total"] < garde[k]["total"]:
             garde[k] = o
+    for o in garde.values():
+        if not o.get("z"):
+            o["z"] = zone((o.get("p") or "").upper())
     l = sorted(garde.values(), key=lambda o: o["total"])
+    hotels(l)
     os.makedirs(SORTIE, exist_ok=True)
     with open(os.path.join(SORTIE, "bons-plans.json"), "w", encoding="utf-8") as fh:
         json.dump({"maj": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "offres": l, "journal": journal[-60:]},
