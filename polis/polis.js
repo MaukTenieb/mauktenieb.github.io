@@ -277,7 +277,7 @@ function polyligne(p,prec){let i=0,la=0,lo=0;const f=10**(prec||6),o=[];
 let ITI_COURANT=null;
 async function detail(cle){
   const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;ITI_COURANT=r;
-  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers} correspondance${i.transfers>1?'s':''} · ${Math.round(marche(i)/60)} min à pied</p>
+  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers?i.transfers+' correspondance'+(i.transfers>1?'s':''):'direct'} · ${Math.round(marche(i)/60)} min à pied</p>
    <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
    <ol class="etapes">${i.legs.map(l=>{const d=Date.parse(l.startTime),a=Date.parse(l.endTime),rt=l.realTime?'<i class="rt"></i>':'<i></i>';
      if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)} min à pied, ${l.distance>=1000?(l.distance/1000).toFixed(1)+' km':Math.round(l.distance||0)+' m'}, jusqu'à ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;

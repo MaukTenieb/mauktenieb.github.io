@@ -184,7 +184,7 @@ async function chercher(plusTard) {
     const c = P.ciel(met, dep, arr);
     return `<button class="option" data-cle="${cle}"><span class="o-l1"><b>${esc(hm(dep))} → ${esc(hm(arr))}</b><span class="o-dur">${Math.round(i.duration / 60)} min</span></span>
       <span class="iti-l2">${legs.map(P.pastilleLeg).join('<span class="sep">›</span>')}</span>
-      <span class="o-l3">${dans > 0 ? `départ dans ${dans} min · ` : ''}${i.transfers} correspondance${i.transfers > 1 ? 's' : ''} · ${Math.round(walk(i) / 60)} min à pied${i.legs.some(g => g.realTime) ? ' · <i class="rt-pt"></i> temps réel' : ''}${marques.map(m => ` · <em>${m}</em>`).join('')}</span>
+      <span class="o-l3">${dans > 0 ? `départ dans ${dans} min · ` : ''}${i.transfers ? i.transfers + ' correspondance' + (i.transfers > 1 ? 's' : '') : 'direct'} · ${Math.round(walk(i) / 60)} min à pied${i.legs.some(g => g.realTime) ? ' · <i class="rt-pt"></i> temps réel' : ''}${marques.map(m => ` · <em>${m}</em>`).join('')}</span>
       ${c ? `<span class="iti-met">${c.mm >= .2 ? `Pluie prévue (${P.nf(c.mm)} mm/h)` : ''}${c.mm >= .2 && c.raf >= 55 ? ', ' : ''}${c.raf >= 55 ? `rafales à ${Math.round(c.raf)} km/h` : ''}</span>` : ''}</button>`;
   }).join('') + `<button class="btn tard" id="tr-tard">Trajets plus tard</button>`;
   $('#tr-tard').onclick = () => chercher(new Date(Date.parse(l[l.length - 1].startTime) + 6e4));
