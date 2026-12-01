@@ -290,12 +290,42 @@ def travelpayouts():
     journal.append(f"travelpayouts : {sum(o.get('src') == 'Aviasales' for o in offres)} vols")
 
 
+def geo_tripadvisor(l):
+    """Identifiants géographiques TripAdvisor des villes (propriété Wikidata P3134), par nom de ville et code pays ISO."""
+    paires = {(o["v"], (o.get("p") or "").upper()) for o in l[:80] if o["z"] != "forfait" and o.get("p")}
+    if not paires:
+        return {}
+    vals = " ".join('("%s" "%s")' % (v.replace('"', ''), p) for v, p in paires)
+    q = """SELECT ?n ?cc ?ta ?pop WHERE { VALUES (?n ?cc) { %s }
+      ?c wdt:P3134 ?ta ; wdt:P17/wdt:P297 ?cc .
+      { ?c rdfs:label ?l FILTER(LANG(?l) = "fr") } UNION { ?c rdfs:label ?l FILTER(LANG(?l) = "en") }
+      FILTER(STR(?l) = ?n)
+      OPTIONAL { ?c wdt:P1082 ?pop } }""" % vals
+    try:
+        req = urllib.request.Request("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": q, "format": "json"}),
+                                     headers={"User-Agent": "Polis/1.0 (https://mauktenieb.github.io/polis/; github.com/MaukTenieb)", "Accept": "application/sparql-results+json"})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            res = json.loads(r.read().decode("utf-8"))["results"]["bindings"]
+    except Exception as e:  # noqa: BLE001
+        journal.append(f"wikidata : {type(e).__name__}: {e}")
+        return {}
+    meilleur = {}
+    for b in res:
+        k = (b["n"]["value"], b["cc"]["value"])
+        m = re.search(r"g\d+", b["ta"]["value"])
+        pop = float(b.get("pop", {}).get("value") or 0)
+        if m and (k not in meilleur or pop > meilleur[k][1]):
+            meilleur[k] = (m.group(0), pop)
+    journal.append(f"wikidata : {len(meilleur)} villes sur {len(paires)} avec identifiant TripAdvisor")
+    return {k: v[0] for k, v in meilleur.items()}
+
+
 def hotels(l):
     """Prix d'hôtel réel aux dates du voyage : API publique gratuite Xotelo (données TripAdvisor, data.xotelo.com).
     Pour chaque destination datée parmi les 30 moins chères : ville -> location_key -> 30 hôtels « meilleur rapport »
     -> tarifs réels des 4 moins chers aux dates aller/retour -> le moins cher, total du séjour."""
     X = "https://data.xotelo.com/api"
-    cles, n = {}, 0
+    cles, n = geo_tripadvisor(l), 0
     for o in l:
         if n >= 30:
             break
@@ -310,19 +340,11 @@ def hotels(l):
             continue
         n += 1
         v = o["v"]
-        if v not in cles:
-            d = get(f"{X}/search?" + urllib.parse.urlencode({"query": v, "location_type": "geo"}), essais=1)
-            if not cles:
-                journal.append("xotelo, exemple de recherche : " + json.dumps(d, ensure_ascii=False)[:500])
-            res = (d or {}).get("result")
-            lst = res if isinstance(res, list) else ((res or {}).get("list") or (res or {}).get("results") or [])
-            cles[v] = next((x.get("location_key") or x.get("key") for x in lst if x.get("location_key") or x.get("key")), None)
-            time.sleep(0.4)
-        lk = cles[v]
+        lk = cles.get((v, (o.get("p") or "").upper()))
         if not lk:
             continue
         d = get(f"{X}/list?" + urllib.parse.urlencode({"location_key": lk, "limit": 30, "sort": "best_value"}), essais=1)
-        if n == 1:
+        if not any("exemple de liste" in j for j in journal):
             journal.append("xotelo, exemple de liste : " + json.dumps(d, ensure_ascii=False)[:400])
         liste = [h for h in (((d or {}).get("result") or {}).get("list") or []) if (h.get("price_ranges") or {}).get("minimum")]
         liste.sort(key=lambda h: h["price_ranges"]["minimum"])
