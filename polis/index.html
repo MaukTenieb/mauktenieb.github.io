@@ -57,7 +57,7 @@
       </div>
       <div id="maint"><p class="vide">Chargement…</p></div>
       <p class="soljour" id="soljour"></p>
-      <div id="etoiles" hidden></div>
+      <div id="etoiles-z"><button type="button" class="ico viseur-btn" id="viseur-btn" aria-label="Viser le ciel avec le téléphone"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 6l1.2 2.5L16 9l-2 2 .5 2.8L12 12.5 9.5 13.8 10 11 8 9l2.8-.5z"/></svg></button><div id="etoiles" hidden></div></div>
       <h3>Heure par heure</h3><div class="heures" id="heures"></div>
       <h3>Quatre jours, Météo-France</h3><ul class="jours" id="j4"></ul>
       <details><summary>Tendance à quinze jours</summary><ul class="jours" id="j14"></ul></details>
@@ -145,6 +145,7 @@
   <p class="sv-msg" id="sv-msg" role="status"></p>
   <ol class="sv-l" id="sv-l" aria-label="Instantanés du téléphone"></ol>
 </dialog>
+<dialog id="dlg-viseur" class="plein" aria-label="Viseur du ciel"><canvas id="viseur-cv"></canvas><div class="viseur-barre"><b id="viseur-cap"></b><button class="ico" id="viseur-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5"/></svg></button></div></dialog>
 <dialog id="dlg"><form method="dialog" id="frm">
   <label>Titre<input name="t" required maxlength="140"></label>
   <div class="duo"><label>Date<input name="d" type="date" required></label><label>Heure<input name="h" type="time"></label></div>

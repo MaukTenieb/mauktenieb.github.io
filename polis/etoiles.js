@@ -38,4 +38,72 @@ async function dessiner() {
 addEventListener('polis-vue', e => { if (e.detail === 'console' || e.detail === 'meteo') dessiner(); });
 dessiner(); setInterval(() => { if (!document.hidden) dessiner(); }, 12e4);
 window.PolisEtoiles = { dessiner, ciel, charger };
+/* ---------- Viseur : constellations en direct selon l'orientation du téléphone ---------- */
+const V = { o: null, az: 180, alt: 35, roll: 0, raf: 0, fov: 62, t0: 0, pts: null, glisse: null };
+const dlgV = $('#dlg-viseur'), cv = $('#viseur-cv');
+/* matrice d'orientation W3C (ENU) à partir de alpha, beta, gamma */
+function matrice(a, b, g) { a *= R; b *= R; g *= R;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  return [[ca * cg - sa * sb * sg, -cb * sa, ca * sg + cg * sa * sb], [cg * sa + ca * sb * sg, ca * cb, sa * sg - ca * cg * sb], [-cb * sg, sb, cb * cg]]; }
+function matriceVisee(az, alt, roll) { /* repli sans capteurs : axe de visée -z vers (az, alt) */
+  const z = [-Math.cos(alt * R) * Math.sin(az * R), -Math.cos(alt * R) * Math.cos(az * R), -Math.sin(alt * R)];
+  let up = [-Math.sin(alt * R) * Math.sin(az * R), -Math.sin(alt * R) * Math.cos(az * R), Math.cos(alt * R)];
+  const x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]];
+  return [[x[0], up[0], z[0]], [x[1], up[1], z[1]], [x[2], up[2], z[2]]]; }
+function enu(alt, az) { return [Math.cos(alt * R) * Math.sin(az * R), Math.cos(alt * R) * Math.cos(az * R), Math.sin(alt * R)]; }
+function preparer() { /* coordonnées horizontales de tout le ciel, recalculées toutes les 20 s */
+  const L = P.LIEU || ['Toulouse', 43.6045, 1.444], t = Date.now(), lst = (280.46061837 + 360.98564736629 * (jd(t) - 2451545) + L[2]) % 360;
+  const h = (ra, de) => { const [alt, az] = horizontales(ra, de, L[1], lst); return enu(alt, az); };
+  V.pts = { e: CIEL.etoiles.map(([ra, de, m]) => [h(ra, de), m]), n: CIEL.noms.map(([ra, de, m, n]) => [h(ra, de), m, n]),
+    l: CIEL.lignes.map(seg => seg.map(([ra, de]) => h(ra, de))), c: (CIEL.constellations || []).map(([ra, de, n]) => [h(ra, de), n]) };
+  V.t0 = t;
+}
+function dessinerV() {
+  V.raf = 0; if (!dlgV.open || !V.pts) return; if (Date.now() - V.t0 > 2e4) preparer();
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#060b1c'; x.fillRect(0, 0, W, H);
+  const M = V.o ? matrice(V.o[0], V.o[1], V.o[2]) : matriceVisee(V.az, V.alt);
+  const f = (Math.min(W, H) / 2) / Math.tan(V.fov * R / 2), cx = W / 2, cy = H / 2;
+  const proj = v => { const d0 = M[0][0] * v[0] + M[1][0] * v[1] + M[2][0] * v[2], d1 = M[0][1] * v[0] + M[1][1] * v[1] + M[2][1] * v[2], d2 = M[0][2] * v[0] + M[1][2] * v[1] + M[2][2] * v[2];
+    if (d2 > -0.05) return null; return [cx + f * d0 / -d2, cy - f * d1 / -d2]; };
+  /* sol sous l'horizon */
+  x.fillStyle = 'rgba(20,24,18,.85)'; x.beginPath(); let premier = true;
+  for (let az = 0; az <= 360; az += 3) { const p = proj(enu(0, az)); if (!p) { premier = true; continue; } premier ? x.moveTo(p[0], p[1]) : x.lineTo(p[0], p[1]); premier = false; }
+  x.strokeStyle = 'rgba(200,170,110,.7)'; x.lineWidth = 1.2; x.stroke();
+  x.font = '700 15px "Atkinson Hyperlegible", system-ui'; x.fillStyle = '#e0765f'; x.textAlign = 'center';
+  for (const [n, az] of [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]]) { const p = proj(enu(0, az)); if (p) x.fillText(n, p[0], p[1] + 18); }
+  x.strokeStyle = 'rgba(111,134,201,.5)'; x.lineWidth = 1;
+  for (const seg of V.pts.l) { x.beginPath(); let ok = false; for (const v of seg) { const p = v[2] > -0.01 ? proj(v) : null; if (!p) { ok = false; continue; } ok ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); ok = true; } x.stroke(); }
+  for (const [v, m] of V.pts.e) { if (v[2] < -0.01) continue; const p = proj(v); if (!p || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > H + 5) continue;
+    x.globalAlpha = Math.min(1, .35 + (4.6 - m) / 5); x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(p[0], p[1], Math.max(.7, 3.2 - .6 * m), 0, 7); x.fill(); }
+  x.globalAlpha = 1; x.textAlign = 'left'; x.font = '600 13px "Atkinson Hyperlegible", system-ui'; x.fillStyle = '#e9d9a6';
+  const pris = []; for (const [v, m, n] of [...V.pts.n].sort((a, b) => a[1] - b[1])) { if (m > 2.1 || v[2] < 0.02) continue; const p = proj(v); if (!p) continue;
+    const w = x.measureText(n).width, bx = [p[0] + 6, p[1] - 18, p[0] + 6 + w, p[1] - 2]; if (pris.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; pris.push(bx); x.fillText(n, p[0] + 6, p[1] - 5); }
+  x.textAlign = 'center'; x.font = 'italic 600 14px "Atkinson Hyperlegible", system-ui'; x.fillStyle = 'rgba(150,175,235,.9)';
+  for (const [v, n] of V.pts.c) { if (v[2] < 0.03) continue; const p = proj(v); if (p) x.fillText(n.replace(/ /g, ' '), p[0], p[1]); }
+  /* réticule et visée */
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(cx, cy, 14, 0, 7); x.stroke();
+  const vis = [-M[0][2], -M[1][2], -M[2][2]], az = (Math.atan2(vis[0], vis[1]) / R + 360) % 360, alt = Math.asin(Math.max(-1, Math.min(1, vis[2]))) / R;
+  $('#viseur-cap').textContent = `${Math.round(az)}° · ${Math.round(alt)}°`;
+  V.raf = requestAnimationFrame(dessinerV);
+}
+function capteur(e) { if (e.alpha == null) return; let a = e.alpha;
+  if (e.webkitCompassHeading != null) a = 360 - e.webkitCompassHeading; /* iOS : cap boussole absolu */
+  const n = [a, e.beta, e.gamma]; V.o = V.o ? V.o.map((v, i) => i === 0 ? v + ((((n[0] - v) % 360) + 540) % 360 - 180) * .25 : v + (n[i] - v) * .25) : n; }
+async function ouvrirViseur() {
+  if (!(await charger())) return; preparer(); dlgV.showModal();
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  addEventListener('deviceorientationabsolute', capteur); addEventListener('deviceorientation', e => { if (e.absolute || e.webkitCompassHeading != null) capteur(e); });
+  if (!V.raf) V.raf = requestAnimationFrame(dessinerV);
+}
+$('#viseur-btn')?.addEventListener('click', ouvrirViseur); $('#t-etoiles-v')?.addEventListener('click', ouvrirViseur);
+$('#viseur-fermer')?.addEventListener('click', () => { dlgV.close(); removeEventListener('deviceorientationabsolute', capteur); V.o = null; });
+cv?.addEventListener('pointerdown', e => { V.glisse = [e.clientX, e.clientY, V.az, V.alt]; cv.setPointerCapture(e.pointerId); });
+cv?.addEventListener('pointermove', e => { if (!V.glisse || V.o) return; const k = V.fov / cv.clientHeight;
+  V.az = (V.glisse[2] - (e.clientX - V.glisse[0]) * k + 360) % 360; V.alt = Math.max(-10, Math.min(89, V.glisse[3] + (e.clientY - V.glisse[1]) * k)); });
+cv?.addEventListener('pointerup', () => { V.glisse = null; });
+cv?.addEventListener('wheel', e => { e.preventDefault(); V.fov = Math.max(25, Math.min(110, V.fov * (e.deltaY > 0 ? 1.08 : .93))); }, { passive: false });
+window.PolisViseur = { ouvrirViseur, V };
+
 }

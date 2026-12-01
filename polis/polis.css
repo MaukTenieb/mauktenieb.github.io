@@ -557,3 +557,11 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 .c-n{fill:#e9d9a6;font:600 8.5px var(--police,system-ui);paint-order:stroke;stroke:#0b1430;stroke-width:2px}
 #etoiles .c-n{font-size:9px}
 .c-p{fill:var(--mute);font:700 10px var(--police,system-ui)}
+/* Viseur du ciel */
+#dlg-viseur{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;background:#060b1c;border-radius:0}
+#viseur-cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.viseur-barre{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;color:#e9d9a6;pointer-events:none}
+.viseur-barre b{font-variant-numeric:tabular-nums;font-size:15px;text-shadow:0 1px 2px #000}
+.viseur-barre .ico{pointer-events:auto;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+#etoiles-z{position:relative}#etoiles-z .viseur-btn{position:absolute;right:0;top:0;z-index:1}
+#etoiles[hidden]~*,#etoiles-z:has(#etoiles[hidden]) .viseur-btn{display:none}
