@@ -263,10 +263,11 @@ def traiter(code, nom, slug_s, slug_rt, filtrer, maintenant, lignes, index_ligne
             continue
         parent, nom_arret, pos, quai = arrets[stop_id]
         cle_zone = code + ":" + (parent or nom_arret)
-        zone = zones.setdefault(cle_zone, {"n": parents.get(parent, nom_arret), "p": [], "m": set()})
+        zone = zones.setdefault(cle_zone, {"n": parents.get(parent, nom_arret), "p": [], "m": set(), "l": set()})
         zone["p"].append(pos)
         route, direction, _ = trajets[trip]
         zone["m"].add(lignes[route][3])
+        zone.setdefault("l", set()).add(route)
         if reel:
             n_rt += 1
         departs.setdefault(cle_zone, []).append([prevue, reel or 0, etat, route, direction, quai])
@@ -317,10 +318,21 @@ def main():
         lat = sum(p[0] for p in z["p"]) / len(z["p"])
         lon = sum(p[1] for p in z["p"]) / len(z["p"])
         fichier = hashlib.sha1(cle.encode()).hexdigest()[:10]
-        index.append([fichier, cle[0], z["n"], round(lat, 5), round(lon, 5), sorted(z["m"])])
+        index.append([fichier, cle[0], z["n"], round(lat, 5), round(lon, 5), sorted(z["m"]), sorted(z.get("l", ()))])
         d = sorted(departs.get(cle, []), key=lambda x: x[1] or x[0])
         if d:
             ecrire(os.path.join(SORTIE, "a", fichier + ".json"), {"g": maintenant, "d": d})
+    # Contrôle : les services lus directement par la page acceptent-ils l'origine du site ?
+    statut["cors"] = {}
+    for nom_s, url in [("transitous", "https://api.transitous.org/api/v1/geocode?text=Capitole%20Toulouse"),
+                       ("adresse", "https://api-adresse.data.gouv.fr/search/?q=Capitole%20Toulouse&limit=1"),
+                       ("open-meteo", "https://api.open-meteo.com/v1/forecast?latitude=43.6&longitude=1.44&current=temperature_2m")]:
+        try:
+            req = urllib.request.Request(url, headers={**UA, "Origin": "https://mauktenieb.github.io"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                statut["cors"][nom_s] = [r.status, r.headers.get("Access-Control-Allow-Origin")]
+        except Exception as e:
+            statut["cors"][nom_s] = [0, str(e)[:120]]
     index.sort(key=lambda x: x[2])
     ecrire(os.path.join(SORTIE, "index.json"), {"g": maintenant, "lignes": lignes, "zones": index})
     ecrire(os.path.join(SORTIE, "alertes.json"), {"g": maintenant, "a": alertes})
