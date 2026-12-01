@@ -354,11 +354,13 @@ def hotels(l):
         d = get(f"{X}/list?" + urllib.parse.urlencode({"location_key": lk, "limit": 30, "sort": "best_value"}), essais=1)
         if not any("exemple de liste" in j for j in journal):
             journal.append("xotelo, exemple de liste : " + json.dumps(d, ensure_ascii=False)[:400])
-        liste = [h for h in (((d or {}).get("result") or {}).get("list") or []) if (h.get("price_ranges") or {}).get("minimum")]
-        liste.sort(key=lambda h: h["price_ranges"]["minimum"])
+        liste = (((d or {}).get("result") or {}).get("list") or [])
+        liste.sort(key=lambda h: (h.get("price_ranges") or {}).get("minimum") or 1e9)
         best = None
         for h in liste[:4]:
             q = get(f"{X}/rates?" + urllib.parse.urlencode({"hotel_key": h["key"], "chk_in": a, "chk_out": r, "currency": "EUR", "adults": 1}), essais=1)
+            if not any("exemple de tarifs" in j for j in journal):
+                journal.append("xotelo, exemple de tarifs : " + json.dumps({"pr": h.get("price_ranges"), "q": q}, ensure_ascii=False)[:500])
             rates = [x.get("rate") for x in (((q or {}).get("result") or {}).get("rates") or []) if x.get("rate")]
             time.sleep(0.4)
             if rates:
