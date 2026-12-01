@@ -281,14 +281,21 @@ function chargerLeaflet(){return window.L?Promise.resolve():new Promise((ok,ko)=
 function polyligne(p,prec){let i=0,la=0,lo=0;const f=10**(prec||6),o=[];
   while(i<p.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=p.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([la/f,lo/f])}return o}
 let ITI_COURANT=null;
+const gi=p=>`<svg class="gi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const GI={horloge:gi('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),minuteur:gi('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'),corresp:gi('<path d="M4 7h13l-3-3M20 17H7l3 3"/>'),
+ drapeau:gi('<path d="M5 21V4h11l-2 4 2 4H5"/>'),fleche:gi('<path d="M5 12h14M13 6l6 6-6 6"/>'),descente:gi('<path d="M12 3v11M7 9l5 5 5-5"/><circle cx="12" cy="20" r="2"/>'),
+ voie:gi('<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>'),arrets:gi('<path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>'),
+ cible:gi('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>'),lieu:gi('<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'),
+ recalc:gi('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>')};
+const distTxt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+'\u00a0km':Math.round(m||0)+'\u00a0m';
 async function detail(cle){
   const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;ITI_COURANT=r;
-  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers?i.transfers+' correspondance'+(i.transfers>1?'s':''):'direct'} · ${Math.round(marche(i)/60)} min à pied</p>
-   <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
+  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b><span class="gk" aria-label="Durée">${GI.minuteur}${Math.round(i.duration/60)}′</span><span class="gk" aria-label="Correspondances">${GI.corresp}${i.transfers}</span><span class="gk" aria-label="Marche">${pictoLeg('WALK')}${Math.round(marche(i)/60)}′</span></p>
+   <p class="note gk" id="gps" aria-label="${r.gps?'Départ depuis ta position':'Départ depuis le lieu choisi'}">${r.gps?`${GI.cible}±${Math.round(r.acc)}\u00a0m`:`${GI.lieu}${esc(r.orig?.n||'')}`}</p>
    <ol class="etapes">${i.legs.map(l=>{const d=Date.parse(l.startTime),a=Date.parse(l.endTime),rt=l.realTime?'<i class="rt"></i>':'<i></i>';
-     if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)} min à pied, ${l.distance>=1000?(l.distance/1000).toFixed(1)+' km':Math.round(l.distance||0)+' m'}, jusqu'à ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;
-     return `<li><span class="h">${esc(hm(d))}</span><span>${pastilleLeg(l)} <b>${esc(l.from.name)}</b>${l.from.track?` voie ${esc(l.from.track)}`:''}<br>direction ${esc(l.headsign||l.tripTo?.name||'')} ${rt}<br>${(l.intermediateStops||[]).length+1} arrêt${(l.intermediateStops||[]).length?'s':''} jusqu'à <b>${esc(l.to.name)}</b>, ${esc(hm(a))}</span></li>`}).join('')}
-    <li class="fin"><span class="h">${esc(hm(Date.parse(i.endTime)))}</span><span>Arrivée : ${esc(r.dest.n)}</span></li></ol>`;
+     if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)}′ · ${distTxt(l.distance)} ${GI.fleche} ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;
+     return `<li><span class="h">${esc(hm(d))}</span><span>${pastilleLeg(l)} <b>${esc(l.from.name)}</b>${l.from.track?` <span class="gk" aria-label="Voie">${GI.voie}${esc(l.from.track)}</span>`:''}<br>${GI.fleche} ${esc(l.headsign||l.tripTo?.name||'')} ${rt}<br><span class="gk" aria-label="Arrêts">${GI.arrets}${(l.intermediateStops||[]).length+1}</span> ${GI.descente} <b>${esc(l.to.name)}</b> ${esc(hm(a))}</span></li>`}).join('')}
+    <li class="fin"><span class="h">${esc(hm(Date.parse(i.endTime)))}</span><span>${GI.drapeau} ${esc(r.dest.n)}</span></li></ol>`;
   dIti.showModal();
   try{await chargerLeaflet();
     if(!carte){carte=L.map('iti-carte',{zoomControl:true,attributionControl:true}).setView([r.dest.lat,r.dest.lon],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(carte);carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>')}
@@ -299,8 +306,8 @@ async function detail(cle){
     setTimeout(()=>{carte.invalidateSize();if(tous.length)carte.fitBounds(tous,{padding:[24,24]})},60);
     suivi=navigator.geolocation?.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
       if(!pointIci)pointIci=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1f5f6b',fillOpacity:1}).addTo(carte);else pointIci.setLatLng(ll);
-      $('#gps').textContent=`Position suivie en direct (précision ${Math.round(p.coords.accuracy)} m).`},null,{enableHighAccuracy:true,maximumAge:5000})}
-  catch(e){$('#iti-carte').innerHTML='<p class="vide">Carte indisponible.</p>'}
+      $('#gps').innerHTML=`${GI.cible}<i class="rt-pt"></i>±${Math.round(p.coords.accuracy)}\u00a0m`;$('#gps').setAttribute('aria-label','Position suivie en direct')},null,{enableHighAccuracy:true,maximumAge:5000})}
+  catch(e){$('#iti-carte').innerHTML=`<p class="vide" aria-label="Carte indisponible">${GI.lieu}</p>`}
 }
 $('#ev').addEventListener('click',x=>{const b=x.target.closest('.trajet[data-ok="1"]');if(b)detail(b.dataset.k)});
 $('#ev').addEventListener('keydown',x=>{const b=x.target.closest('.trajet[data-ok="1"]');if(b&&(x.key==='Enter'||x.key===' ')){x.preventDefault();detail(b.dataset.k)}});
@@ -428,6 +435,6 @@ soleil();setInterval(soleil,6e4);
 agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#console').hidden)agenda()},12e4);
 window.P2={get IDX(){return IDX},donnees:json,couleurs,picto,RESEAU};
 function majEV(l){EV=l;garde('agenda',EV);agenda()}
-window.P={planifier,marque,majEV,$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
+window.P={GI,distTxt,planifier,marque,majEV,$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
 window.dispatchEvent(new Event('polis-pret'));
 }

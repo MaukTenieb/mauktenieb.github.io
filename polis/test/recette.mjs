@@ -175,6 +175,7 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     await p.locator(".option").first().click(); await p.waitForSelector(".etapes li", { timeout: 15000 });
     await p.click("#guider"); await p.waitForSelector("#guide .g-ins", { timeout: 15000 }); await p.waitForTimeout(3000);
     m.guidage = (await p.textContent("#guide")).replace(/\s+/g, " ").trim();
+    if (/Marche jusqu|Arrivée prévue|ensuite|Passage à|direction|descends/.test(m.guidage)) throw new Error("phrases dans le guidage : " + m.guidage);
     // marche simulée le long de la première étape à pied, puis sortie du trajet
     const pts = await p.evaluate(() => { const l = P.courant.it.legs[0]; return l.mode === "WALK" && l.legGeometry?.points ? P.polyligne(l.legGeometry.points, l.legGeometry.precision) : null; });
     if (pts && pts.length > 1) {

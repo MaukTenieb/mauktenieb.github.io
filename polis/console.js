@@ -257,14 +257,15 @@ function arreter() {
 }
 function afficher(p) {
   const legs = G.r.it.legs, l = legs[G.i], fin = Date.parse(G.r.it.endTime), suiv = legs[G.i + 1];
-  if (!l) { $('#guide').innerHTML = `<p class="g-ins">Arrivée : ${esc(G.r.dest.n)}</p>`; return; }
+  const GI = P.GI;
+  if (!l) { $('#guide').innerHTML = `<p class="g-ins" aria-label="Arrivée">${GI.drapeau} ${esc(G.r.dest.n)}</p>`; return; }
   const d = p ? Math.round(P.dist(p, finLeg(l)) * 1000) : null, reste = Math.max(0, Math.round((Date.parse(l.endTime) - Date.now()) / 6e4));
-  const ins = l.mode === 'WALK' ? `Marche jusqu'à ${esc(l.to.name === 'END' ? G.r.dest.n : l.to.name)}`
-    : `${P.pastilleLeg(l)} direction ${esc(l.headsign || '')} · descends à <b>${esc(l.to.name)}</b>`;
+  const ins = l.mode === 'WALK' ? `${P.pictoLeg('WALK')} ${GI.fleche} ${esc(l.to.name === 'END' ? G.r.dest.n : l.to.name)}`
+    : `${P.pastilleLeg(l)} ${GI.fleche} ${esc(l.headsign || '')} <span class="g-desc" aria-label="Descendre à">${GI.descente}<b>${esc(l.to.name)}</b></span>`;
   const avant = Math.round((Date.parse(l.startTime) - Date.now()) / 6e4);
-  const att = avant > 0 ? (l.mode === 'WALK' ? `Départ à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min` : `Passage à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min, depuis ${esc(l.from.name)}${l.from.track ? ', voie ' + esc(l.from.track) : ''}`) : '';
-  $('#guide').innerHTML = `<p class="g-ins">${ins}</p><p class="g-det">${att || (d != null ? (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' · ' : '') + reste + ' min'}</p>
-    <p class="g-fin">Arrivée prévue ${esc(hm(fin))}${suiv ? ` · ensuite : ${suiv.mode === 'WALK' ? 'marche ' + Math.round(suiv.duration / 60) + ' min' : esc(suiv.routeShortName || '') + ' vers ' + esc(suiv.to.name)}` : ''}</p>`;
+  const att = avant > 0 ? `<span aria-label="Départ">${GI.horloge}${esc(hm(Date.parse(l.startTime)))}</span> <span aria-label="Dans">${GI.minuteur}${avant}′</span>${l.mode === 'WALK' ? '' : ` <small>${esc(l.from.name)}${l.from.track ? ` ${GI.voie}${esc(l.from.track)}` : ''}</small>`}` : '';
+  $('#guide').innerHTML = `<p class="g-ins">${ins}</p><p class="g-det">${att || `${d != null ? `<span aria-label="Distance">${P.distTxt(d)}</span> ` : ''}<span aria-label="Temps restant">${GI.minuteur}${reste}′</span>`}</p>
+    <p class="g-fin"><span aria-label="Arrivée prévue">${GI.drapeau}${esc(hm(fin))}</span>${suiv ? ` <span aria-label="Ensuite">›</span> ${suiv.mode === 'WALK' ? `${P.pictoLeg('WALK')}${Math.round(suiv.duration / 60)}′` : `${P.pastilleLeg(suiv)} ${GI.fleche} ${esc(suiv.to.name)}`}` : ''}</p>`;
 }
 async function maj(pos) {
   if (!G) return; const p = [pos.coords.latitude, pos.coords.longitude], legs = G.r.it.legs, carteL = P.carte;
@@ -279,7 +280,7 @@ async function maj(pos) {
   afficher(p);
 }
 async function recalcul(p) {
-  $('#guide').innerHTML = '<p class="g-ins pouls">Hors trajet : nouveau calcul…</p>';
+  $('#guide').innerHTML = `<p class="g-ins pouls" aria-label="Hors trajet, nouveau calcul">${P.GI.recalc}</p>`;
   const a = G.r.dest, q = new URLSearchParams({ fromPlace: p.join(','), toPlace: a.lat + ',' + a.lon, time: new Date().toISOString(), language: 'fr', detailedTransfers: 'true' });
   try { const r = await (await fetch('https://api.transitous.org/api/v6/plan?' + q)).json(); const l = [...(r.itineraries || []), ...(r.direct || [])].sort((x, y) => Date.parse(x.endTime) - Date.parse(y.endTime));
     if (l[0]) { const cle = 'guidage|' + Date.now(); P.TRAJETS.set(cle, { ...G.r, it: l[0], orig: { lat: p[0], lon: p[1] }, gps: true }); const g = G; arreter(); await P.detail(cle); guider(); } }
