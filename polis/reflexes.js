@@ -11,16 +11,21 @@ addEventListener('online', reseau); addEventListener('offline', reseau); reseau(
 
 /* ---------- Figurine météo ---------- */
 const ik = document.querySelector('.nav-ik'), fx = document.createElement('i'); fx.className = 'ik-fx'; fx.setAttribute('aria-hidden', 'true'); ik?.append(fx);
-const PARAPLUIE = svg('<path d="M3 11a9 9 0 0 1 18 0z" fill="currentColor"/><path d="M12 11v7a2 2 0 0 0 4 0"/>', 'ik-pluie');
-const ZZ = '<b class="ik-zz"><i>z</i><i>z</i></b>';
+/* Picto du temps (dessins originaux de Polis) posé dans le coin du bouton : soleil, nuage, pluie, neige */
+const PIC = {
+  soleil: '<circle cx="12" cy="12" r="4.5" fill="#e6b422" stroke="#e6b422"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="#e6b422"/>',
+  nuage: '<path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z" fill="#c9cdd3" stroke="#8a9099"/>',
+  pluie: '<path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 7.8 8.2 3 3 0 0 0 7 14z" fill="#c9cdd3" stroke="#8a9099"/><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3" stroke="#2f6fb3"/>',
+  neige: '<path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 7.8 8.2 3 3 0 0 0 7 14z" fill="#c9cdd3" stroke="#8a9099"/><g fill="#8fb8de" stroke="none"><circle cx="8" cy="18.5" r="1.4"/><circle cx="12" cy="20.5" r="1.4"/><circle cx="16" cy="18.5" r="1.4"/></g>',
+};
+const genre = (w, jour) => w >= 71 && w <= 77 || w === 85 || w === 86 ? 'neige' : w >= 51 && w <= 67 || w >= 80 && w <= 82 || w >= 95 ? 'pluie' : w >= 2 ? 'nuage' : jour ? 'soleil' : '';
 function humeur() {
-  const m = window.METEO_C; if (!m?.a || !ik) return;
-  const h = m.a.hourly || {}, now = Date.now(); let pluie = (m.c.precipitation || 0) >= .1;
+  const m = window.METEO_C; if (!m?.c || !ik) return;
+  const h = m.a?.hourly || {}, now = Date.now(); let pluie = (m.c.precipitation || 0) >= .1;
   (h.time || []).forEach((t, i) => { const d = P.dateParis(t.slice(0, 10), t.slice(11, 16)); if (d >= now - 18e5 && d <= now + 36e5 && (h.precipitation?.[i] || 0) >= .2) pluie = true; });
-  const nuit = m.c.is_day === 0;
-  ik.classList.toggle('ik-pluie-on', pluie); ik.classList.toggle('ik-nuit', nuit && !pluie);
-  fx.innerHTML = pluie ? PARAPLUIE : nuit ? ZZ : '';
-  ik.setAttribute('aria-label', 'Insert Koin' + (pluie ? ' — pluie dans l\'heure' : nuit ? ' — nuit' : ''));
+  let k = genre(m.c.weather_code, m.c.is_day !== 0); if (pluie && k !== 'neige') k = 'pluie';
+  fx.innerHTML = k ? `<svg class="ik-temps" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PIC[k]}</svg>` : '';
+  ik.dataset.temps = k;
 }
 addEventListener('polis-meteo', humeur); humeur(); setInterval(humeur, 6e5);
 async function saut() {

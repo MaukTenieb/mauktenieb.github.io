@@ -41,6 +41,7 @@
     </div>
     <div class="db-data">
       <a class="db-w" href="#meteo" id="t-ciel" aria-label="Météo"></a>
+      <a class="db-w db-etoiles" href="#meteo" id="t-etoiles" hidden aria-label="Ciel étoilé"></a>
       <div class="db-w db-epi" id="t-epi" aria-label="Trajets épinglés"></div>
       <a class="db-w db-ag" href="#planning" id="t-rdv" aria-label="Agenda"></a>
       <a class="db-w db-hiit" href="#hiit" id="t-hiit" aria-label="HIIT"></a>
@@ -56,6 +57,7 @@
       </div>
       <div id="maint"><p class="vide">Chargement…</p></div>
       <p class="soljour" id="soljour"></p>
+      <div id="etoiles" hidden></div>
       <h3>Heure par heure</h3><div class="heures" id="heures"></div>
       <h3>Quatre jours, Météo-France</h3><ul class="jours" id="j4"></ul>
       <details><summary>Tendance à quinze jours</summary><ul class="jours" id="j14"></ul></details>
@@ -169,5 +171,6 @@
 <script src="inventaire.js"></script>
 <script src="sauvegarde.js"></script>
 <script src="reflexes.js"></script>
+<script src="etoiles.js"></script>
 </body>
 </html>

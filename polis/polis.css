@@ -534,8 +534,8 @@ main{grid-template-columns:minmax(0,1fr)}
 #guide .g-det span,#guide .g-fin span,#guide .g-desc{display:inline-flex;align-items:center;gap:4px}
 .bp-h{text-decoration:none;color:var(--ink)!important;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:0!important;margin-top:4px}.bp-t{display:inline-flex;align-items:center;gap:2px;color:var(--brique)}.bp-t svg{width:12px!important;height:12px!important}
 /* Figurine météo */
+.nav-ik .ik-temps{position:absolute;top:3px;right:4px;width:17px!important;height:17px!important;filter:drop-shadow(0 1px .5px rgb(0 0 0/.25))}
 .nav-ik .ik-fx{font-style:normal;position:absolute;inset:0;pointer-events:none;z-index:3;display:block}
-.nav-ik .ik-pluie{position:absolute;width:26px!important;height:26px!important;left:calc(50% + 17px);top:-20px;transform:translateX(-50%) rotate(14deg);color:var(--garonne);filter:drop-shadow(0 1px 1px rgb(0 0 0/.3))}
 .ik-zz{position:absolute;right:14%;top:-14px;font:700 12px/1 var(--police,inherit);color:var(--mute)}
 .ik-zz i{font-style:normal;display:inline-block;animation:zz 2.4s ease-in-out infinite}.ik-zz i+i{font-size:9px;animation-delay:.6s}
 @keyframes zz{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
@@ -548,3 +548,12 @@ main{grid-template-columns:minmax(0,1fr)}
 html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute)}
 /* Pars maintenant */
 #notif-btn[aria-pressed=true]{color:var(--brique);border-color:currentColor}
+/* Ciel étoilé */
+#t-etoiles{display:block;padding:6px}#t-etoiles[hidden],#etoiles[hidden]{display:none}
+#t-etoiles svg{width:100%;max-width:300px;display:block;margin:auto}
+#etoiles{margin:14px 0}#etoiles svg{width:100%;max-width:560px;display:block;margin:auto}
+.c-fond{fill:#0b1430}.c-bord{fill:none;stroke:var(--line);stroke-width:1.5}
+.c-e{fill:#fff8e8}.c-l{fill:none;stroke:#6f86c9;stroke-opacity:.35;stroke-width:.7}
+.c-n{fill:#e9d9a6;font:600 8.5px var(--police,system-ui);paint-order:stroke;stroke:#0b1430;stroke-width:2px}
+#etoiles .c-n{font-size:9px}
+.c-p{fill:var(--mute);font:700 10px var(--police,system-ui)}
