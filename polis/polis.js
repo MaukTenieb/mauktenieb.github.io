@@ -356,7 +356,7 @@ async function meteo(){
     const rangJ=(d,i,t,pr)=>`<li><span>${esc(jour(t,i))}</span>${icone(d.weather_code[i])}<div><small>${esc((WMO[d.weather_code[i]]||['—'])[0])}</small><small>${d.precipitation_sum[i]>0?' · '+nf(d.precipitation_sum[i])+' mm':''}${pr!=null?' · '+pr+' %':''} · rafales ${Math.round(d.wind_gusts_10m_max[i])} km/h</small></div><span class="t">${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></span></li>`;
     $('#j4').innerHTML=a.daily.time.slice(0,4).map((t,i)=>rangJ(a.daily,i,t)).join('');
     $('#j14').innerHTML=b.daily.time.map((t,i)=>i<4?'':rangJ(b.daily,i,t,b.daily.precipitation_probability_max[i])).join('');
-  }catch(e){$('#maint').innerHTML='<p class="vide">Service météo injoignable : nouvel essai dans une minute.</p>';setTimeout(meteo,6e4)}
+  }catch(e){$('#maint').innerHTML='<p class="vide pouls">…</p>';meteo.essais=(meteo.essais||0)+1;setTimeout(meteo,Math.min(6e4,8e3*meteo.essais))}
 }
 
 /* ---------- Soleil (formules de Meeus, d'après SunCalc, licence BSD) ---------- */

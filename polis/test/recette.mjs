@@ -106,10 +106,10 @@ await cas("hiit", async (p, m) => {
   await p.goto(SITE + "#hiit");
   for (let k = 0; k < 7; k++) await p.click('[data-ex="dips"]');
   for (let k = 0; k < 4; k++) await p.click('[data-ex="triceps"]');
-  await p.click('[data-ex="stretch"]'); await p.click(".h-j.auj");
+  await p.click('[data-ex="stretch"]'); await p.click("#h-bande .hb.auj"); await p.click("#h-bande .hb.auj");
   m.dips = await p.textContent('[data-ex="dips"] .h-n'); m.triceps = await p.textContent('[data-ex="triceps"] .h-n'); m.stretch = await p.textContent('[data-ex="stretch"] .h-n');
-  m.jour_coche = await p.getAttribute(".h-j.auj", "aria-pressed");
-  if (m.dips !== "0" || m.triceps !== "0" || m.stretch !== "1" || m.jour_coche !== "true") throw new Error("compteurs HIIT faux");
+  m.jour_niveau = await p.getAttribute("#h-bande .hb.auj", "class"); m.ik = await p.getAttribute("#ik-fig", "src");
+  if (m.dips !== "0" || m.triceps !== "0" || m.stretch !== "1" || !/n2/.test(m.jour_niveau)) throw new Error("compteurs HIIT faux"); if (!/fauna-/.test(m.ik)) throw new Error("figure Insert Koin absente");
 }, [200, 260]);
 
 // 5. Planning : cinq vues

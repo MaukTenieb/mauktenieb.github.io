@@ -25,6 +25,11 @@ function soljour() {
 addEventListener('polis-meteo', () => soljour());
 soljour();
 
+/* ---------- Insert Koin : une figure de la Fauna à chaque ouverture ---------- */
+{ const F = ['aube', 'auvergne', 'c7h5n3o6', 'cadaver_synod', 'croisiere_noire', 'dogxim', 'grand_colonel', 'hatra_loves', 'honey_buzzard', 'maiden_call', 'malika', 'naphta', 'plague_of_justinian', 'poisoned_well', 'silent_pact', 'truce', 'tsui_pen', 'unkle_maukie'];
+  const tire = () => { $('#ik-fig').src = `https://mauktenieb.github.io/insertkoin/fauna-${F[Math.floor(Math.random() * F.length)]}.webp`; };
+  tire(); document.addEventListener('visibilitychange', () => { if (!document.hidden) tire(); }); }
+
 /* ---------- Planning ---------- */
 let CV = garde('cal-vue') || (innerWidth < 600 ? 'mois' : 'semaine'), CD = new Date();
 function items(de, a) {
@@ -239,7 +244,7 @@ async function guider() {
   const r = P.courant; if (!r || !r.it) return; arreter();
   G = { r, i: 0, hors: 0, lock: null, marq: null, suivre: true };
   try { G.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  $('#guider').textContent = 'Arrêter'; $('#dlg-iti').classList.add('guidage');
+  $('#guider').setAttribute('aria-pressed', 'true'); $('#dlg-iti').classList.add('guidage');
   let pan = $('#guide'); if (!pan) { pan = document.createElement('div'); pan.id = 'guide'; pan.setAttribute('aria-live', 'polite'); $('#iti-carte').after(pan); }
   P.carte?.on('dragstart', () => { if (G) G.suivre = false; });
   G.id = navigator.geolocation?.watchPosition(maj, () => { pan.innerHTML = '<p class="g-ins">Position GPS indisponible : autorise la localisation.</p>'; }, { enableHighAccuracy: true, maximumAge: 2000 });
@@ -247,7 +252,7 @@ async function guider() {
 }
 function arreter() {
   if (!G) return; if (G.id != null) navigator.geolocation.clearWatch(G.id); G.lock?.release?.(); G.marq?.remove();
-  $('#guide')?.remove(); $('#guider').textContent = 'Guider'; $('#dlg-iti').classList.remove('guidage'); G = null;
+  $('#guide')?.remove(); $('#guider').setAttribute('aria-pressed', 'false'); $('#dlg-iti').classList.remove('guidage'); G = null;
 }
 function afficher(p) {
   const legs = G.r.it.legs, l = legs[G.i], fin = Date.parse(G.r.it.endTime), suiv = legs[G.i + 1];
@@ -334,6 +339,7 @@ async function gps(idCarte, idOu, actif) {
       v.adr = ll; v.t = Date.now();
       for (const u of [`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`, `https://data.geopf.fr/geocodage/reverse?lat=${ll[0]}&lon=${ll[1]}&limit=1&index=address`]) {
         try { const r = await (await fetch(u)).json(); const f = r.features?.[0]?.properties; if (f) { v.lib = f.name || f.label; break; } } catch (e) {} }
+      if (!v.lib) v.adr = null;
     }
     $('#' + idOu).innerHTML = `<button type="button" class="ico" data-recentrer="${idCarte}" aria-label="Recentrer sur ma position">${IC.cible}</button><span>${esc(v.lib || ll.map(x => x.toFixed(4)).join(', '))}</span><small>±${acc}\u00a0m</small>`;
     window.dispatchEvent(new CustomEvent('polis-ici', { detail: [...ll, acc] }));
@@ -389,21 +395,65 @@ departsTuile(); tuileRdv(); tuileEpi();
 
 /* ---------- HIIT ---------- */
 {
-let HM = new Date(); HM.setDate(1);
-const jours = () => garde('hiit-jours') || [];
-function moisH() {
-  const y = HM.getFullYear(), m = HM.getMonth(), n = new Date(y, m + 1, 0).getDate(), dec = (new Date(y, m, 1).getDay() + 6) % 7, auj = ymd(new Date()), fait = new Set(jours());
-  $('#h-titre').textContent = jourFr(HM, { month: 'long', year: 'numeric' });
-  $('#h-mois').innerHTML = '<span></span>'.repeat(dec) + Array.from({ length: n }, (_, i) => { const k = `${y}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
-    return `<button class="h-j${fait.has(k) ? ' fait' : ''}${k === auj ? ' auj' : ''}" data-j="${k}" aria-pressed="${fait.has(k)}" aria-label="${esc(jourFr(midi(k), { weekday: 'long', day: 'numeric', month: 'long' }))}">${i + 1}</button>`; }).join('');
+const NIV = () => { let n = garde('hiit-niveaux'); if (!n) { n = {}; for (const j of garde('hiit-jours') || []) n[j] = 1; garde('hiit-niveaux', n); } return n; };
+const NOMS = ['vide', 'facile', 'moyen', 'dur'];
+function bande(z, cliquable) {
+  const n = NIV(), l = [];
+  for (let i = 30; i >= 0; i--) { const k = ymd(new Date(Date.now() - i * 864e5)), v = n[k] || 0;
+    l.push(`<${cliquable ? 'button' : 'span'} class="hb n${v}${i ? '' : ' auj'}"${cliquable ? ` data-j="${k}"` : ''} aria-label="${esc(jourFr(midi(k), { weekday: 'short', day: 'numeric' }))} ${NOMS[v]}"></${cliquable ? 'button' : 'span'}>`); }
+  z.innerHTML = l.join('');
 }
-$('#h-mois').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const s = new Set(jours()); s.has(b.dataset.j) ? s.delete(b.dataset.j) : s.add(b.dataset.j); garde('hiit-jours', [...s]); moisH(); };
-$('#h-prec').onclick = () => { HM.setMonth(HM.getMonth() - 1); moisH(); };
-$('#h-suiv').onclick = () => { HM.setMonth(HM.getMonth() + 1); moisH(); };
+function moisH() { bande($('#h-bande'), true); tuileHiit(); }
+$('#h-bande').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const n = NIV(); n[b.dataset.j] = ((n[b.dataset.j] || 0) + 1) % 4; if (!n[b.dataset.j]) delete n[b.dataset.j]; garde('hiit-niveaux', n); navigator.vibrate?.(15); moisH(); };
+function tuileHiit() {
+  const z = $('#t-hiit'); if (!z) return; const s = garde('hiit-' + ymd(new Date())) || {};
+  z.innerHTML = `<span class="hb-l" aria-hidden="true"></span><span class="th-n">${[...document.querySelectorAll('.h-bloc')].map(b => { const v = s[b.dataset.ex] || 0, m = +b.dataset.max; return `<span class="th${v >= m ? ' plein' : v ? ' entame' : ''}" aria-label="${esc(b.getAttribute('aria-label'))} ${v}">${b.querySelector('svg').outerHTML}<b>${v}</b></span>`; }).join('')}</span>`;
+  bande(z.querySelector('.hb-l'), false);
+}
 const cle = () => 'hiit-' + ymd(new Date());
-function blocs() { const s = garde(cle()) || {}; document.querySelectorAll('.h-bloc').forEach(b => { const v = s[b.dataset.ex] || 0; b.querySelector('.h-n').textContent = v; b.classList.toggle('plein', v >= +b.dataset.max); b.classList.toggle('entame', v > 0); }); }
+function blocs() { tuileHiit(); const s = garde(cle()) || {}; document.querySelectorAll('.h-bloc').forEach(b => { const v = s[b.dataset.ex] || 0; b.querySelector('.h-n').textContent = v; b.classList.toggle('plein', v >= +b.dataset.max); b.classList.toggle('entame', v > 0); }); }
 $('#h-blocs').onclick = e => { const b = e.target.closest('.h-bloc'); if (!b) return; const s = garde(cle()) || {}, max = +b.dataset.max; s[b.dataset.ex] = ((s[b.dataset.ex] || 0) + 1) % (max + 1); garde(cle(), s); navigator.vibrate?.(s[b.dataset.ex] === max ? [30, 40, 30] : 15); blocs(); };
 addEventListener('polis-vue', e => { if (e.detail === 'hiit') { moisH(); blocs(); } });
 moisH(); blocs();
+addEventListener('polis-vue', e => { if (e.detail === 'console') tuileHiit(); });
 }
+
+/* ---------- Partage de la feuille de route : SMS, WhatsApp, image ---------- */
+function feuille(r) {
+  const i = r.it, h = t => hm(Date.parse(t)), L = [`${r.gps ? 'Ma position' : r.orig?.n || ''} → ${r.dest.n}`, `${h(i.startTime)} → ${h(i.endTime)} · ${Math.round(i.duration / 60)} min`];
+  for (const g of i.legs) {
+    if (g.mode === 'WALK') { if (g.duration >= 60) L.push(`${h(g.startTime)} · ${Math.round(g.duration / 60)} min à pied → ${g.to.name === 'END' ? r.dest.n : g.to.name}`); }
+    else L.push(`${h(g.startTime)} · ${g.routeShortName || g.displayName || ''} → ${g.headsign || g.to.name} · ${g.from.name}${g.from.track ? ' voie ' + g.from.track : ''} → ${g.to.name} ${h(g.endTime)}`);
+  }
+  L.push(`${h(i.endTime)} · ${r.dest.n}`, '', '© Korhogo Studio');
+  return L.join('\n');
+}
+$('#pt-sms').onclick = () => { const r = P.courant; if (r?.it) location.href = 'sms:?&body=' + encodeURIComponent(feuille(r)); };
+$('#pt-wa').onclick = () => { const r = P.courant; if (r?.it) window.open('https://wa.me/?text=' + encodeURIComponent(feuille(r)), '_blank', 'noopener'); };
+$('#pt-img').onclick = async () => {
+  const r = P.courant; if (!r?.it) return; const i = r.it, h = t => hm(Date.parse(t)), legs = i.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
+  const W = 1080, lh = 132, H = 300 + legs.length * lh + 120, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  await document.fonts?.ready;
+  const F = (s, w = 400) => `${w} ${s}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); x.fillStyle = '#b8432f'; x.fillRect(0, 0, W, 14);
+  x.fillStyle = '#16181d'; x.font = F(64, 700); x.fillText(`${h(i.startTime)} → ${h(i.endTime)}`, 64, 120);
+  x.font = F(36); x.fillStyle = '#5d6168'; x.fillText(`${Math.round(i.duration / 60)} min · ${r.dest.n}`.slice(0, 48), 64, 180);
+  let y = 260;
+  for (const g of legs) {
+    x.fillStyle = '#16181d'; x.font = F(40, 700); x.fillText(h(g.startTime), 64, y + 52);
+    if (g.mode === 'WALK') { x.fillStyle = '#5d6168'; x.font = F(36); x.fillText(`${Math.round(g.duration / 60)} min à pied → ${(g.to.name === 'END' ? r.dest.n : g.to.name)}`.slice(0, 40), 230, y + 52); }
+    else {
+      const col = /^[0-9A-Fa-f]{6}$/.test(g.routeColor || '') ? '#' + g.routeColor : '#16181d', tcol = /^[0-9A-Fa-f]{6}$/.test(g.routeTextColor || '') ? '#' + g.routeTextColor : '#ffffff', lab = g.routeShortName || g.displayName || '';
+      x.font = F(36, 700); const bw = Math.max(76, x.measureText(lab).width + 36); x.fillStyle = col; x.beginPath(); x.roundRect(230, y + 12, bw, 56, 10); x.fill(); x.fillStyle = tcol; x.fillText(lab, 248, y + 53);
+      x.fillStyle = '#16181d'; x.font = F(34); x.fillText(`${g.from.name} → ${g.to.name}`.slice(0, 34), 250 + bw, y + 52);
+      x.fillStyle = '#5d6168'; x.font = F(30); x.fillText(`${g.headsign || ''}${g.from.track ? ' · voie ' + g.from.track : ''} · ${h(g.endTime)}`.slice(0, 52), 250 + bw, y + 98);
+    }
+    x.strokeStyle = '#e3e1dc'; x.lineWidth = 2; x.beginPath(); x.moveTo(64, y + lh - 8); x.lineTo(W - 64, y + lh - 8); x.stroke(); y += lh;
+  }
+  x.fillStyle = '#16181d'; x.font = F(40, 700); x.fillText(`${h(i.endTime)}  ${r.dest.n}`.slice(0, 42), 64, y + 50);
+  x.fillStyle = '#a2a6ad'; x.font = F(20); x.fillText('© Korhogo Studio', W - 220, H - 28);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), f = new File([blob], 'trajet.png', { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'trajet.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+};
 }

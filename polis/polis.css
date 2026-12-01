@@ -373,7 +373,7 @@ nav svg{width:24px!important;height:24px!important}
 #tr-epi[aria-pressed=true]{color:#fff;background:var(--brique);border-color:var(--brique)}
 #tr-epi[aria-pressed=true] svg{fill:currentColor}
 /* ---------- HIIT ---------- */
-#hiit{max-width:720px;margin:0 auto}
+#hiit{max-width:720px;width:100%;justify-self:center}
 .h-mois-barre{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .h-mois-barre b{font-size:18px;text-transform:capitalize}
 .h-mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:18px}
@@ -397,3 +397,24 @@ nav svg{width:24px!important;height:24px!important}
 main{grid-template-columns:minmax(0,1fr)}
 @media(max-width:340px){.h-j{aspect-ratio:auto;height:24px}}
 @media(max-width:340px){.h-mois-barre{gap:4px}.h-mois-barre b{font-size:14px;text-align:center}.h-mois-barre .ico{min-width:36px;min-height:36px}}
+/* ---------- HIIT : bande des 31 jours, tuile d'accueil ---------- */
+.h-bande,.hb-l{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:18px}
+.hb{display:block;height:44px;border:0;border-right:1px solid var(--bg);padding:0;background:var(--soft);min-width:0}
+.hb:last-child{border-right:0}
+.hb.n1{background:#2e9e5b}.hb.n2{background:#e08a1e}.hb.n3{background:#c8342b}
+.hb.auj{box-shadow:inset 0 -4px 0 var(--ink)}
+.db-hiit{display:grid;gap:8px}
+.hb-l{margin:0;width:100%}
+.hb-l .hb{height:16px}
+.th-n{display:flex;flex-wrap:wrap;gap:4px 10px}
+.th{display:inline-flex;align-items:center;gap:2px;color:var(--mute);font-size:15px}
+.th svg{width:20px;height:20px}
+.th.entame{color:var(--garonne)}.th.plein{color:var(--garonne);font-weight:700}
+.th.plein svg{color:var(--garonne)}
+/* ---------- Insert Koin, partage ---------- */
+.nav-ik img{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block}
+.partage{display:flex;gap:6px;margin-left:auto}
+.guide-btn{display:grid;place-items:center;min-width:48px}
+.guide-btn svg{width:22px;height:22px}
+.guide-btn[aria-pressed=true]{background:var(--ink)!important}
+@media(max-width:340px){.hb{height:30px}.partage .ico{min-width:38px;min-height:38px}}
