@@ -34,7 +34,7 @@ const heure = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-d
 // 1. Départs : recherche, arrêt, temps réel
 for (const [t, th] of [[[390, 844], "light"], [[200, 260], "light"], [[1440, 900], "dark"]])
   await cas("departs", async (p, m) => {
-    await p.goto(SITE + "#transports"); await p.waitForFunction(() => document.querySelector("#statut")?.textContent.startsWith("Flux de"), null, { timeout: 30000 });
+    await p.goto(SITE + "#transports"); await p.waitForFunction(() => /⟳/.test(document.querySelector("#statut")?.textContent || ""), null, { timeout: 30000 });
     m.statut = await p.textContent("#statut");
     await p.fill("#q", "capitole"); await p.waitForSelector("#res li button", { timeout: 10000 });
     m.resultats = await p.locator("#res li button").count();
@@ -48,7 +48,7 @@ for (const [t, th] of [[[390, 844], "light"], [[200, 260], "light"], [[1440, 900
 for (const [t, th] of [[[390, 844], "light"], [[390, 844], "dark"], [[200, 260], "light"]])
   await cas("meteo", async (p, m) => {
     await p.goto(SITE + "#meteo"); await p.waitForSelector("#maint .tbig", { timeout: 45000 });
-    m.entete = await p.textContent("#mini"); m.soljour = await p.textContent("#soljour");
+    m.soljour = await p.textContent("#soljour");
     m.temperature = await p.textContent("#maint .tbig");
     m.heures = await p.locator("#heures > div").count();
     m.jours_meteo_france = await p.locator("#j4 li").count();
