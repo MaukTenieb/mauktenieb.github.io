@@ -11,6 +11,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
+::selection{background:var(--brique);color:#fff}
+html{accent-color:var(--brique);caret-color:var(--brique);scrollbar-color:var(--line) transparent}
+a{text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--garonne);outline-offset:2px}
 header{padding:14px max(4vw,12px) 10px;border-bottom:4px solid var(--brique)}
 .date{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
@@ -44,7 +47,7 @@ ul{list-style:none;margin:0;padding:0}
 .dep li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .badge{min-width:40px;text-align:center;font-weight:700;border-radius:5px;padding:2px 6px;font-size:15px;display:inline-flex;align-items:center;gap:4px;justify-content:center}
 .badge svg{width:15px;height:15px}
-.dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.25;overflow-wrap:anywhere}
 .dir small{display:block;color:var(--mute);font-size:13px}
 .min{display:flex;gap:10px;justify-content:flex-end;white-space:nowrap;font-weight:700}
 .min span{display:inline-flex;align-items:center;gap:3px}
@@ -52,9 +55,9 @@ ul{list-style:none;margin:0;padding:0}
 .min i.rt{background:var(--garonne);border-color:var(--garonne)}
 .min s{color:var(--brique);font-weight:400}
 .min .tard{color:var(--brique)}
-details{border-top:1px solid var(--line);margin-top:14px}
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
-.alerte{border-left:3px solid var(--brique);padding:4px 10px;margin:8px 0}
+.alerte{background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0}
 .alerte p{margin:2px 0;font-size:15px;white-space:pre-line}
 .note{color:var(--mute);font-size:13px;margin-top:12px}
 .note a{color:inherit}
@@ -133,5 +136,6 @@ dialog.plein[open]{display:flex;flex-direction:column}
 .toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
 @media(min-width:1100px){nav{display:none}main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}section[hidden]{display:block}section:nth-of-type(even){border-left:1px solid var(--line)}section:nth-of-type(n+3){border-top:1px solid var(--line)}}
 @media(min-width:1700px){main{grid-template-columns:1.2fr 1fr 1fr .9fr}section:nth-of-type(n){border-top:0;border-left:1px solid var(--line)}section:first-of-type{border-left:0}}
+@media(max-width:480px){nav button{flex-direction:column;gap:2px;font-size:13px;min-height:52px;padding:4px 2px}}
 @media(max-width:340px){body{font-size:15px}header{padding:8px 8px 6px}nav button span{display:none}section{padding:10px 8px 20px}.rep{font-size:13px}.dep li{grid-template-columns:auto minmax(0,1fr)}.min{grid-column:1/-1;justify-content:flex-start}.jours li{grid-template-columns:minmax(0,1fr) 28px auto}.jours li>div:nth-child(3){display:none}.ev li{grid-template-columns:4em minmax(0,1fr)}.ev .src{display:none}.ev .h,.ev .ti,.ev button.ti{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.pouls{animation:p 2s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}

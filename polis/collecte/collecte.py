@@ -198,7 +198,7 @@ def traiter(code, nom, slug_s, slug_rt, filtrer, maintenant, lignes, index_ligne
     statut["reseaux"][code] = info
     url_s = STATIQUE_DIRECT.get(code) or choisir_statique(slug_s)
     urls_rt = RT_DIRECT.get(code) or choisir_rt(slug_rt)
-    info["statique"], info["temps_reel"] = url_s, urls_rt
+    info["statique"], info["temps_reel"] = (url_s or "").split("?")[0], [u.split("?")[0] for u in urls_rt]
     if not url_s:
         raise RuntimeError("horaires théoriques introuvables")
     z = zip_statique(code, url_s)
