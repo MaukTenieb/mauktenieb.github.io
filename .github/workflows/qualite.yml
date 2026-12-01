@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ['**.html', '**.css', '**.js']
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   releve:
     runs-on: ubuntu-latest
