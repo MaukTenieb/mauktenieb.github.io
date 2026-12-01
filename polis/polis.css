@@ -156,8 +156,6 @@ dialog.plein[open]{display:flex;flex-direction:column}
 .recents{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:40px;border:1px solid var(--line);background:var(--soft);border-radius:20px;padding:4px 12px}
 .ico.plus{color:#fff}
-@media(min-width:900px){.tableau{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start}.p-ciel{grid-row:1/4}}
-@media(min-width:1500px){.tableau{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr}.p-ciel{grid-row:1/3}.p-jour{grid-row:1/3}.p-aller{grid-column:3}.p-notes{grid-column:3}}
 /* ---------- Planning ---------- */
 .cal-barre{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .cal-titre{flex:1 1 100%;margin:0}
@@ -262,3 +260,28 @@ nav{overflow-x:auto}
 @media(max-width:760px){.seg{flex:1 1 100%;order:3}.seg button{font-size:14px;padding:4px 2px}}
 .pi-act{flex-wrap:wrap}
 @media(max-width:340px){.pastille{width:28px;height:28px}.couleurs{gap:4px;flex-wrap:wrap}#postits .tete-p{flex-wrap:wrap}#postits .tete-p input{max-width:100%;flex:1 1 100%}.pi-act .plus{flex:1}}
+
+/* ---------- Tableau de bord ---------- */
+.tuile{display:block;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;color:inherit;text-decoration:none;min-width:0}
+a.tuile:hover{border-color:var(--garonne)}
+.tuile h3{display:flex;align-items:center;gap:6px;margin:0;font-size:17px}
+.tuile h3 svg{width:20px;height:20px;color:var(--garonne);flex:none}
+.tete-act{display:flex;align-items:center;gap:6px}
+.tc-1{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px}
+.tc-1 svg{width:64px;height:64px}
+.tc-t{font-size:clamp(44px,12vw,64px);font-weight:700;line-height:1}
+.tc-mm{display:grid;font-size:18px}
+.tc-mm small{color:var(--mute);font-size:14px}
+.tc-l{margin:8px 0 0;font-size:17px}
+.tc-sol{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;color:var(--mute)}
+.tc-sol span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tc-sol svg{width:18px;height:18px;color:var(--brique)}
+.tc-lieu{margin-left:auto}
+.gps-carte{height:200px;border-radius:10px;overflow:hidden;background:var(--soft);margin:8px 0 6px;cursor:pointer}
+.gps-carte.grande{height:clamp(200px,34dvh,360px)}
+.gps-ou{margin:0 0 8px;font-size:14px;color:var(--mute);min-height:1.4em}
+.t-dep .dep li{padding:6px 0}
+.t-jour #ev .jour:first-child{margin-top:4px}
+@media(min-width:700px){.tableau{display:block;columns:2;column-gap:14px}.tuile{break-inside:avoid;margin-bottom:14px}}
+@media(min-width:1200px){.tableau{columns:3}}
+@media(max-width:340px){.tc-1 svg{width:40px;height:40px}.tc-t{font-size:40px}.gps-carte{height:140px}}

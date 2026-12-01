@@ -247,4 +247,74 @@ async function recalcul(p) {
 $('#guider').onclick = () => G ? arreter() : guider();
 $('#dlg-iti').addEventListener('close', arreter);
 document.addEventListener('visibilitychange', async () => { if (G && !document.hidden && !G.lock) try { G.lock = await navigator.wakeLock?.request('screen'); } catch (e) {} });
+
+/* ---------- Tableau de bord : tuiles ---------- */
+const P2 = window.P2;
+function tuileCiel(d) {
+  const { c, a } = d, w = (window.WMO_NOMS || {})[c.weather_code];
+  const h = a.hourly, i0 = Math.max(0, h.time.findIndex(t => t >= c.time.slice(0, 13)));
+  let pl = null; for (let i = i0; i < Math.min(i0 + 12, h.time.length); i++) if (h.precipitation[i] >= .2) { pl = h.time[i].slice(11, 13); break; }
+  const fin = h.time[Math.min(i0 + 12, h.time.length - 1)].slice(11, 13);
+  const [n, la, lo] = P.LIEU, o = P.heures(midi(ymd(new Date())), la, lo);
+  const ico = document.querySelector('#maint .maint svg')?.outerHTML || '';
+  $('#t-ciel').innerHTML = `<div class="tc-1">${ico}<span class="tc-t">${Math.round(c.temperature_2m)}°</span><span class="tc-mm"><span>max <b>${Math.round(a.daily.temperature_2m_max[0])}°</b></span><span>min <b>${Math.round(a.daily.temperature_2m_min[0])}°</b></span><small>ressenti ${Math.round(c.apparent_temperature)}°</small></span></div>
+    <p class="tc-l">${pl ? `Pluie vers ${pl} h` : `Sec jusqu'à ${fin} h`}, ${c.cloud_cover} % de nuages</p>
+    ${o.lever ? `<p class="tc-sol"><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 7l3-3 3 3"/>')}${esc(hm(o.lever[0]))}</span><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 5l3 3 3-3"/>')}${esc(hm(o.lever[1]))}</span><span class="tc-lieu">${esc(n)}</span></p>` : ''}`;
+}
+addEventListener('polis-meteo', e => tuileCiel(e.detail));
+if (window.METEO_C?.a) tuileCiel(window.METEO_C);
+
+// GPS : carte en direct, adresse, précision
+const GPSV = {};
+async function gps(idCarte, idOu, actif) {
+  const v = GPSV[idCarte] || (GPSV[idCarte] = { carte: null, m: null, cercle: null, watch: null, adr: null, t: 0 });
+  if (!actif) { if (v.watch != null) navigator.geolocation.clearWatch(v.watch); v.watch = null; return; }
+  if (v.watch != null || !navigator.geolocation) return;
+  await P.chargerLeaflet();
+  if (!v.carte) { v.carte = L.map(idCarte, { zoomControl: false, attributionControl: true }).setView([P.LIEU[1], P.LIEU[2]], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(v.carte);
+    v.carte.attributionControl.setPrefix(''); }
+  setTimeout(() => v.carte.invalidateSize(), 50);
+  $('#' + idOu).textContent = 'Recherche du signal GPS…';
+  v.watch = navigator.geolocation.watchPosition(async p => {
+    const ll = [p.coords.latitude, p.coords.longitude], acc = Math.round(p.coords.accuracy);
+    if (!v.m) { v.cercle = L.circle(ll, { radius: acc, color: '#1f5f6b', weight: 1, fillOpacity: .12 }).addTo(v.carte); v.m = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1f5f6b', fillOpacity: 1 }).addTo(v.carte); v.carte.setView(ll, 16); }
+    else { v.m.setLatLng(ll); v.cercle.setLatLng(ll).setRadius(acc); v.carte.panTo(ll); }
+    if (!v.adr || P.dist(ll, v.adr) > .08 || Date.now() - v.t > 12e4) {
+      v.adr = ll; v.t = Date.now();
+      try { const r = await (await fetch(`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`)).json(); v.lib = r.features?.[0]?.properties?.label || ''; } catch (e) {}
+    }
+    $('#' + idOu).textContent = `${v.lib || ll.map(x => x.toFixed(5)).join(', ')} · précision ${acc} m`;
+    window.dispatchEvent(new CustomEvent('polis-ici', { detail: ll }));
+  }, () => { $('#' + idOu).textContent = 'Le navigateur garde ta position privée : autorise la localisation pour activer le GPS.'; v.watch = null; }, { enableHighAccuracy: true, maximumAge: 5000 });
+}
+$('#gps-carte').addEventListener('click', () => gps('gps-carte', 'gps-ou', true));
+navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') { if (!$('#console').hidden) gps('gps-carte', 'gps-ou', true); if (!$('#trajet').hidden) gps('tr-carte', 'tr-ou', true); } }).catch(() => {});
+addEventListener('polis-vue', e => {
+  gps('gps-carte', 'gps-ou', e.detail === 'console' && GPSV['gps-carte']?.carte);
+  gps('tr-carte', 'tr-ou', e.detail === 'trajet');
+  if (e.detail === 'console') departsTuile();
+});
+
+// Départs : arrêt favori, sinon le plus proche
+let ICI_D = null;
+addEventListener('polis-ici', e => { const premier = !ICI_D; ICI_D = e.detail; if (premier) departsTuile(); });
+async function departsTuile() {
+  const IDX = P2.IDX; if (!IDX) { setTimeout(departsTuile, 1500); return; }
+  const fav = (garde('favoris') || [])[0], fz = fav && IDX.zones.find(x => x[0] === fav);
+  let zs = [];
+  if (fz) zs = [fz];
+  else if (ICI_D) { const vu = new Set(); zs = IDX.zones.filter(x => x[6]?.length).map(x => [x, P.dist(ICI_D, [x[3], x[4]])]).sort((a, b) => a[1] - b[1])
+    .filter(([x, d]) => d < .6 && !vu.has(x[2]) && vu.add(x[2])).slice(0, 3).map(x => x[0]); }
+  if (!zs.length) { $('#t-dep-nom').textContent = 'Départs'; $('#t-dep').innerHTML = '<li class="vide">Active le GPS ou mets un arrêt en favori.</li>'; return; }
+  $('#t-dep-nom').textContent = fz ? fz[2] : 'Autour de toi';
+  const now = Date.now() / 1e3, grp = new Map();
+  await Promise.all(zs.map(async z => { let d = []; try { d = (await P2.donnees('a/' + z[0] + '.json')).d; } catch (e) {}
+    for (const x of d) { const t = x[1] || x[0]; if (t < now - 30 || x[2]) continue; const k = x[3] + '|' + x[4]; if (!grp.has(k)) grp.set(k, { z, l: [] }); grp.get(k).l.push(x); } }));
+  const rang = [...grp.values()].map(g => (g.l.sort((a, b) => (a[1] || a[0]) - (b[1] || b[0])), g)).sort((a, b) => (a.l[0][1] || a.l[0][0]) - (b.l[0][1] || b.l[0][0])).slice(0, 5);
+  $('#t-dep').innerHTML = rang.map(({ z, l: g }) => { const l = IDX.lignes[g[0][3]];
+    return `<li><span class="badge" style="${P2.couleurs(l)}">${P2.picto(l[3])}${esc(l[1])}</span><span class="dir">${esc(g[0][4] || l[2])}${fz ? '' : `<small>${esc(z[2])}</small>`}</span><span class="min">${g.slice(0, 2).map(x => { const t = x[1] || x[0], m = Math.max(0, Math.round((t - now) / 60)); return `<span><i class="${x[1] ? 'rt' : ''}"></i>${m < 60 ? m + ' min' : esc(hm(t * 1e3))}</span>`; }).join('')}</span></li>`; }).join('') || '<li class="vide">Zéro départ d\'ici deux heures et demie.</li>';
+}
+setInterval(() => { if (!$('#console').hidden && !document.hidden) departsTuile(); }, 6e4);
+departsTuile();
 }

@@ -27,7 +27,7 @@ function horloge(){
 }
 
 /* ---------- Navigation ---------- */
-const VUES=['console','planning','trajet','transports','postits'];
+const VUES=['console','meteo','planning','trajet','transports','postits'];
 function vue(){const v=VUES.includes(location.hash.slice(1))?location.hash.slice(1):'console';
   for(const n of VUES)$('#'+n).hidden=n!==v;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
@@ -140,7 +140,7 @@ function occurrences(e,de,a){ // dates AAAA-MM-JJ dans [de,a]
     else if(R.FREQ==='MONTHLY')d.setMonth(d.getMonth()+pas);else if(R.FREQ==='YEARLY')d.setFullYear(d.getFullYear()+pas);else break}
   return res}
 function agenda(){
-  const auj=ymd(new Date()),fin=ymd(new Date(Date.now()+14*864e5)),par=new Map();
+  const auj=ymd(new Date()),fin=ymd(new Date(Date.now()+864e5)),par=new Map();
   for(const e of [...EV,...EXT])for(const k of occurrences(e,auj,fin)){if(!par.has(k))par.set(k,[]);par.get(k).push(e)}
   const cles=[...par.keys()].sort();if(!cles.includes(auj))cles.unshift(auj);
   const nomJ=k=>{const d=new Date(k+'T12:00'),r=k===auj?'Aujourd\'hui':k===ymd(new Date(Date.now()+864e5))?'Demain':'';
@@ -336,11 +336,10 @@ async function meteo(){
     catch(e){const c=garde('meteo-cache');if(!c||c.n!==n)throw e;[a,b]=[c.a,c.b];cache=c.t}
     const c=a.current,w=WMO[c.weather_code]||['—'];
     $('#maint').innerHTML=`<div class="maint">${icone(c.weather_code,c.is_day)}<span class="tbig">${Math.round(c.temperature_2m)}°</span><span>${esc(w[0])}, ressenti ${Math.round(c.apparent_temperature)}°</span></div>
-     <div class="grille"><div><small>Vent</small><b>${fleche(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/h</b></div><div><small>Rafales</small><b>${Math.round(c.wind_gusts_10m)} km/h</b></div>
-     <div><small>Précipitations</small><b>${nf(c.precipitation)} mm</b></div><div><small>Humidité</small><b>${c.relative_humidity_2m} %</b></div>
-     <div><small>Nuages</small><b>${c.cloud_cover} %</b></div><div><small>Pression</small><b>${Math.round(c.pressure_msl)} hPa</b></div></div>
+     <div class="grille"><div><small>Nuages</small><b>${c.cloud_cover} %</b></div><div><small>Pluie</small><b>${nf(c.precipitation)} mm</b></div>
+     <div><small>Vent</small><b>${fleche(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/h</b><small>rafales ${Math.round(c.wind_gusts_10m)}</small></div></div>
      <p class="note">${esc(n)}, relevé modélisé de ${esc(c.time.slice(11))}${cache?` · service météo injoignable : dernier relevé reçu à ${esc(hm(cache))}`:''}</p>`;
-    window.METEO_C={c,n};window.dispatchEvent(new CustomEvent('polis-meteo',{detail:{c,n}}));
+    window.METEO_C={c,n,a};window.dispatchEvent(new CustomEvent('polis-meteo',{detail:{c,n,a}}));
     const h=a.hourly,i0=Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)));
     const mid=new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Paris'})+'T12:00:00'),sol=[];
     for(const d of [0,1]){const o=heures(new Date(+mid+d*864e5),la,lo);if(o.lever)sol.push(['lever',o.lever[0]],['coucher',o.lever[1]])}
@@ -410,6 +409,7 @@ navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='grante
 meteo();setInterval(meteo,9e5);
 soleil();setInterval(soleil,6e4);
 agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#console').hidden)agenda()},12e4);
+window.P2={get IDX(){return IDX},donnees:json,couleurs,picto,RESEAU};
 window.P={$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
 window.dispatchEvent(new Event('polis-pret'));
 }

@@ -47,7 +47,7 @@ for (const [t, th] of [[[390, 844], "light"], [[200, 260], "light"], [[1440, 900
 // 2. Météo réelle
 for (const [t, th] of [[[390, 844], "light"], [[390, 844], "dark"], [[200, 260], "light"]])
   await cas("meteo", async (p, m) => {
-    await p.goto(SITE + "#console"); await p.waitForSelector("#maint .tbig", { timeout: 45000 });
+    await p.goto(SITE + "#meteo"); await p.waitForSelector("#maint .tbig", { timeout: 45000 });
     m.entete = await p.textContent("#mini"); m.soljour = await p.textContent("#soljour");
     m.temperature = await p.textContent("#maint .tbig");
     m.heures = await p.locator("#heures > div").count();
@@ -58,7 +58,7 @@ for (const [t, th] of [[[390, 844], "light"], [[390, 844], "dark"], [[200, 260],
 
 // 3. Soleil et dates
 await cas("soleil", async (p, m) => {
-  await p.goto(SITE + "#console"); await p.click(".p-ciel details:nth-of-type(2) summary"); await p.waitForSelector("#sol li", { timeout: 10000 });
+  await p.goto(SITE + "#meteo"); await p.click("#meteo details:nth-of-type(2) summary"); await p.waitForSelector("#sol li", { timeout: 10000 });
   m.lignes = await p.locator("#sol li").count();
   m.lever = await p.locator("#sol li").nth(3).textContent();
   m.date_greg = await p.textContent("#greg"); m.date_rep = await p.textContent("#rep");
@@ -85,6 +85,19 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
     m.etapes = await p.locator(".etapes li").allTextContents();
     m.traces_carte = await p.locator("#iti-carte path.leaflet-interactive").count();
     m.tuiles = await p.locator("#iti-carte img.leaflet-tile-loaded").count();
+  }, t, th);
+
+// 4b. Tableau de bord : ciel, GPS, départs autour de soi
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"], [[200, 260], "light"]])
+  await cas("tableau", async (p, m) => {
+    await p.goto(SITE); await p.waitForSelector("#t-ciel .tc-t", { timeout: 45000 });
+    m.ciel = (await p.textContent("#t-ciel")).replace(/\s+/g, " ").trim();
+    await p.waitForFunction(() => /précision/.test(document.querySelector("#gps-ou")?.textContent || ""), null, { timeout: 30000 });
+    m.gps = await p.textContent("#gps-ou");
+    await p.waitForFunction(() => document.querySelectorAll("#t-dep li .badge").length > 0, null, { timeout: 30000 });
+    m.departs = (await p.locator("#t-dep li").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
+    m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count();
+    m.debordement = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   }, t, th);
 
 // 5. Planning : cinq vues
