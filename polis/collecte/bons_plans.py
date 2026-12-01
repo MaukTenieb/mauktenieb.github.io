@@ -52,10 +52,13 @@ def ryanair():
         "inboundDepartureTimeFrom": "00:00", "inboundDepartureTimeTo": "23:59",
     }
     d = None
-    for q in ({**base, "durationFrom": 2, "durationTo": 7}, base,
+    for q in ({**base, "durationFrom": 2, "durationTo": 7, "limit": 100}, {**base, "durationFrom": 2, "durationTo": 7}, base,
               {k: v for k, v in base.items() if "Time" not in k}):
         d = get("https://services-api.ryanair.com/farfnd/v4/roundTripFares?" + urllib.parse.urlencode(q), essais=1)
         if d:
+            journal.append(f"ryanair : {len(d.get('fares') or [])} tarifs avec {sorted(q)}")
+            if d.get("fares"):
+                journal.append("ryanair, exemple d'aéroport : " + json.dumps(d["fares"][0]["outbound"]["arrivalAirport"], ensure_ascii=False)[:300])
             break
     if not d:
         return
@@ -68,7 +71,7 @@ def ryanair():
             o, i = f["outbound"], f["inbound"]
             a = o["arrivalAirport"]
             total = (f.get("summary") or {}).get("price", {}).get("value") or o["price"]["value"] + i["price"]["value"]
-            pays = (a.get("countryCode") or a.get("country", {}).get("code") or "").upper()
+            pays = (a.get("countryCode") or (a.get("city") or {}).get("countryCode") or (a.get("country") or {}).get("code") or "").upper()
             ville = (a.get("city") or {}).get("name") or a.get("name")
             da, dr = o["departureDate"][:10], i["departureDate"][:10]
             offres.append({
