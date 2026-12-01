@@ -75,10 +75,10 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
         { id: "r1", t: "Concert", d, h, l: "Odyssud, Blagnac" },
         { id: "r2", t: "Rendez-vous", d, h, l: "Gare Matabiau, Toulouse" }]));
     }, [j, heure(rdv)]);
-    await p.goto(SITE + "#console");
+    await p.goto(SITE + "#planning");
     await p.waitForFunction(() => { const t = [...document.querySelectorAll(".trajet")]; return t.length === 2 && t.every(x => x.dataset.ok !== undefined && !x.textContent.includes("Calcul")); }, null, { timeout: 90000 });
     m.resumes = (await p.locator(".trajet").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
-    if (!m.resumes.every(s => s.includes("De ta position"))) throw new Error("départ GPS absent : " + m.resumes.join(" | "));
+    m.depart_gps = await p.evaluate(() => [...P.TRAJETS.values()].filter(r => r.it).every(r => r.gps)); if (!m.depart_gps) throw new Error("départ GPS absent");
     if (await p.locator('.trajet[data-ok="1"]').count() < 2) throw new Error("itinéraire manquant");
     await p.locator('.trajet[data-ok="1"]').first().click();
     await p.waitForSelector(".etapes li", { timeout: 15000 }); await p.waitForTimeout(2500);
@@ -90,13 +90,13 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
 // 4b. Tableau de bord : ciel, GPS, départs autour de soi
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"], [[200, 260], "light"]])
   await cas("tableau", async (p, m) => {
-    await p.goto(SITE); await p.waitForSelector("#t-ciel .tc-t", { timeout: 45000 });
+    await p.goto(SITE); await p.waitForSelector("#t-ciel .w-t", { timeout: 45000 });
     m.ciel = (await p.textContent("#t-ciel")).replace(/\s+/g, " ").trim();
-    await p.waitForFunction(() => /précision/.test(document.querySelector("#gps-ou")?.textContent || ""), null, { timeout: 30000 });
+    await p.waitForFunction(() => /±/.test(document.querySelector("#gps-ou")?.textContent || ""), null, { timeout: 30000 });
     m.gps = await p.textContent("#gps-ou");
     await p.waitForFunction(() => document.querySelectorAll("#t-dep li .badge").length > 0, null, { timeout: 30000 });
     m.departs = (await p.locator("#t-dep li").allTextContents()).map(s => s.replace(/\s+/g, " ").trim());
-    m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count();
+    await p.waitForTimeout(1500); m.tuiles_carte = await p.locator("#gps-carte img.leaflet-tile-loaded").count(); m.arrets_carte = await p.locator("#gps-carte .pin-arret").count(); m.rdv = (await p.textContent("#t-rdv")).replace(/\s+/g, " ").trim();
     m.debordement = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   }, t, th);
 
@@ -138,7 +138,7 @@ for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
 // 7. Post-its
 await cas("postits", async (p, m) => {
   await p.goto(SITE + "#postits"); await p.fill("#pi-t", "Note d'essai"); await p.click("#pi-f .plus");
-  await p.locator(".pi .n-pin").first().click(); await p.goto(SITE + "#console"); m.epinglees = await p.locator("#notes-pin .pi").count();
+  await p.locator(".pi .n-pin").first().click(); await p.goto(SITE + "#console"); m.epinglees = await p.locator("#notes-pin .db-pi").count();
 });
 
 rapport.fin = new Date().toISOString();

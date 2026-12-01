@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Polis</title>
 <meta name="description" content="Polis : départs en temps réel des bus, trams, métros, téléphérique, trains et cars de Toulouse et de son agglomération, météo et prévisions du Midi toulousain, heures du soleil, date grégorienne et républicaine.">
-<meta name="theme-color" content="#b8432f">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101317">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com https://api.open-meteo.com https://api.transitous.org https://api-adresse.data.gouv.fr https://calendar.google.com https://*.icloud.com https://outlook.office365.com https://outlook.live.com https://calendar.proton.me; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin">
 <link rel="stylesheet" href="polis.css">
 </head>
 <body>
+<a class="saut" href="#contenu">Aller au contenu</a>
 <header>
-  <div class="date"><span class="greg" id="greg">—</span><span class="heure" id="heure">—</span><span class="rep" id="rep">—</span><span class="meteo-mini" id="mini"></span></div>
+  <h1 class="cache" translate="no">Polis</h1>
+  <div class="date"><span class="greg" id="greg">—</span><span class="heure" id="heure">—</span><span class="rep" id="rep">—</span></div>
   <nav aria-label="Rubriques">
     <button data-v="console" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Tableau</span></button>
     <button data-v="meteo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span>Météo</span></button>
@@ -22,29 +25,20 @@
     <button data-v="postits"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg><span>Post-its</span></button>
   </nav>
 </header>
-<main>
-<section id="console" aria-labelledby="h-c">
-  <h2 id="h-c" class="cache">Tableau de bord</h2>
-  <div class="tableau">
-    <a class="tuile t-ciel" href="#meteo" aria-label="Météo en détail"><div id="t-ciel"><p class="vide">Chargement…</p></div></a>
-    <div class="tuile t-gps">
-      <div class="tete-p"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg> Ma position</h3><a class="lien" href="#trajet">Trajet</a></div>
-      <div id="gps-carte" class="gps-carte" role="img" aria-label="Carte de ta position"></div>
-      <p class="gps-ou" id="gps-ou">Position en attente : touche la carte pour l'activer.</p>
-      <form class="barre" id="aller-f"><input id="aller" type="search" placeholder="Aller à : adresse, lieu, arrêt" autocomplete="off" aria-label="Destination"><button class="ico plus" aria-label="Calculer l'itinéraire"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+<main id="contenu" tabindex="-1">
+<section id="console" aria-label="Vue générale">
+  <div class="db">
+    <div class="db-carte-z">
+      <div id="gps-carte" class="db-carte" role="img" aria-label="Carte de ta position"></div>
+      <p class="db-pos" id="gps-ou" aria-live="polite"><button type="button" class="ico" id="gps-go" aria-label="Activer le GPS"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button></p>
+      <form class="db-aller" id="aller-f" role="search"><input id="aller" name="destination" type="search" placeholder="Aller à…" autocomplete="off" aria-label="Destination"><button class="ico plus" aria-label="Itinéraire"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+    </div>
+    <div class="db-data">
+      <a class="db-w" href="#meteo" id="t-ciel" aria-label="Météo"></a>
+      <a class="db-w" href="#planning" id="t-rdv" aria-label="Prochain rendez-vous"></a>
+      <a class="db-w" href="#transports" aria-label="Départs autour de toi"><ul class="dep db-dep" id="t-dep"></ul></a>
+      <a class="db-w db-n" href="#postits" id="notes-pin" aria-label="Notes épinglées"></a>
       <div class="recents" id="recents"></div>
-    </div>
-    <div class="tuile t-jour">
-      <div class="tete-p"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Rendez-vous</h3><span class="tete-act"><button class="ico" id="ajout" aria-label="Nouveau rendez-vous"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><a class="lien" href="#planning">Planning</a></span></div>
-      <div id="ev"></div>
-    </div>
-    <div class="tuile t-dep">
-      <div class="tete-p"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21l1.5-3M16 21l-1.5-3"/></svg> <span id="t-dep-nom">Départs</span></h3><a class="lien" href="#transports">Tous</a></div>
-      <ul class="dep" id="t-dep"><li class="vide">Chargement…</li></ul>
-    </div>
-    <div class="tuile t-notes">
-      <div class="tete-p"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg> Post-its</h3><a class="lien" href="#postits">Tous</a></div>
-      <div class="notes" id="notes-pin"></div>
     </div>
   </div>
 </section>
@@ -62,7 +56,7 @@
       <details><summary>Soleil en détail <small class="rep" id="lieu-s"></small></summary>
         <div class="ciel"><svg id="ciel" role="img" aria-label="Hauteur du soleil sur la journée"></svg></div>
         <ul class="soleil" id="sol"></ul></details>
-      <p class="note">Prévisions Météo-France (AROME, ARPEGE), tendance par les modèles mixtes d'<a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Vigilance : <a href="https://vigilance.meteofrance.fr/fr/haute-garonne">vigilance.meteofrance.fr</a>. Soleil calculé sur l'appareil.</p>
+      <p class="note">Météo-France (AROME, ARPEGE) · <a href="https://open-meteo.com/">Open-Meteo</a> CC BY 4.0 · <a href="https://vigilance.meteofrance.fr/fr/haute-garonne">Vigilance</a></p>
 </section>
 <section id="planning" hidden aria-labelledby="h-p">
   <div class="cal-barre">
@@ -71,6 +65,7 @@
     <div class="seg" role="tablist" aria-label="Vue du planning"><button data-cv="jour">Jour</button><button data-cv="semaine">Semaine</button><button data-cv="mois">Mois</button><button data-cv="trimestre">3 mois</button><button data-cv="liste">Liste</button></div>
     <button class="ico plus" id="cal-ajout" aria-label="Nouveau rendez-vous"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
+  <div class="avenir"><div class="tete-p"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="cache">À venir</span></h3><button class="ico" id="ajout" aria-label="Nouveau rendez-vous"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div><div id="ev"></div></div>
   <div id="cal"></div>
   <div class="outils">
     <label>Importer .ics<input type="file" id="imp" accept=".ics,text/calendar" hidden></label>
@@ -82,12 +77,12 @@
 <section id="trajet" hidden aria-labelledby="h-tr">
   <h2 id="h-tr">Trajet</h2>
   <div id="tr-carte" class="gps-carte grande" role="img" aria-label="Carte de ta position"></div>
-  <p class="gps-ou" id="tr-ou"></p>
+  <p class="gps-ou" id="tr-ou" aria-live="polite"></p>
   <form id="tr-f" class="tr-f" autocomplete="off">
     <div class="tr-champs">
-      <label class="tr-l"><span>De</span><input id="tr-de" type="search" placeholder="Ma position"></label>
+      <label class="tr-l"><span>De</span><input id="tr-de" name="depart" type="search" placeholder="Ma position" autocomplete="off"></label>
       <button type="button" class="ico" id="tr-inv" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
-      <label class="tr-l"><span>À</span><input id="tr-a" type="search" placeholder="Adresse, lieu, arrêt" required></label>
+      <label class="tr-l"><span>À</span><input id="tr-a" name="arrivee" type="search" autocomplete="off" placeholder="Adresse, lieu, arrêt…" required></label>
     </div>
     <ul class="sugg" id="tr-sugg" role="listbox"></ul>
     <div class="tr-quand">
@@ -100,12 +95,12 @@
     <button class="plus large">Chercher les trajets</button>
   </form>
   <div id="tr-res"></div>
-  <p class="note">Itinéraires : <a href="https://transitous.org/sources/">Transitous et ses sources</a> (Tisséo, SNCF, liO, OpenStreetMap). Adresses : <a href="https://adresse.data.gouv.fr/">Base Adresse Nationale</a>.</p>
+  <p class="note"><a href="https://transitous.org/sources/">Transitous</a> · <a href="https://adresse.data.gouv.fr/">BAN</a> · OpenStreetMap</p>
 </section>
 <section id="transports" hidden aria-labelledby="h-t">
   <h2 id="h-t">Départs</h2>
   <div class="barre">
-    <input id="q" type="search" placeholder="Arrêt ou gare" autocomplete="off" aria-label="Chercher un arrêt">
+    <input id="q" name="arret" type="search" placeholder="Arrêt ou gare…" autocomplete="off" aria-label="Chercher un arrêt">
     <button class="ico" id="pres" aria-label="Arrêts autour de moi" title="Arrêts autour de moi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button>
   </div>
   <div class="favs" id="favs"></div>
@@ -115,8 +110,8 @@
   <p class="note" id="statut">Chargement des flux…</p>
 </section>
 <section id="postits" hidden aria-labelledby="h-pi">
-  <div class="tete-p"><h2 id="h-pi">Post-its</h2><input id="pi-q" type="search" placeholder="Chercher" aria-label="Chercher dans les post-its"></div>
-  <form id="pi-f" class="pi-f"><textarea id="pi-t" rows="2" placeholder="Note" maxlength="4000" aria-label="Nouvelle note"></textarea>
+  <div class="tete-p"><h2 id="h-pi">Post-its</h2><input id="pi-q" name="recherche-notes" type="search" autocomplete="off" placeholder="Chercher…" aria-label="Chercher dans les post-its"></div>
+  <form id="pi-f" class="pi-f"><textarea id="pi-t" name="note" rows="2" placeholder="Note…" maxlength="4000" aria-label="Nouvelle note"></textarea>
     <div class="pi-act"><div class="couleurs" id="pi-c" role="radiogroup" aria-label="Couleur"></div><button class="plus">Ajouter</button></div></form>
   <div class="notes" id="notes"></div>
 </section>
@@ -131,12 +126,12 @@
 <dialog id="dlg-abo"><form method="dialog" id="frm-abo">
   <label>Mot de passe de l'agenda Google relié<input name="k" type="password" autocomplete="current-password"></label>
   <label>Ou adresse iCal d'un autre calendrier (iCloud, Outlook, Proton)<input name="u" type="url" placeholder="https://…/calendar.ics"></label>
-  <p class="note" style="margin:0">Le calendrier se relit à chaque ouverture et toutes les quinze minutes. Mot de passe et adresse restent sur cet appareil.</p>
+  
   <div class="act"><button type="button" class="sup" id="abo-sup">Retirer</button><button type="button" id="abo-ann">Annuler</button><button class="plus" value="ok">Relier</button></div>
 </form></dialog>
 <dialog id="dlg-iti" class="plein"><div class="iti-barre"><b id="iti-titre">Itinéraire</b><button class="plus guide-btn" id="guider">Guider</button><button class="ico" id="iti-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
   <div id="iti-carte"></div><div id="iti-etapes"></div>
-  <p class="note" style="padding:0 16px 16px">Itinéraires : <a href="https://transitous.org/sources/">Transitous et ses sources</a> (Tisséo, SNCF, liO, OpenStreetMap). Adresses : <a href="https://adresse.data.gouv.fr/">Base Adresse Nationale</a>. Contact : <a href="https://github.com/MaukTenieb">github.com/MaukTenieb</a>.</p>
+  <p class="note" style="padding:0 16px 16px"><a href="https://transitous.org/sources/">Transitous</a> · <a href="https://adresse.data.gouv.fr/">BAN</a> · <a href="https://github.com/MaukTenieb">Contact</a></p>
 </dialog>
 
 </main>

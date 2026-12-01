@@ -17,7 +17,7 @@ function republicain(d){
   let y=d.getFullYear();const eq=a=>Date.UTC(a,8,20+(+EQ[a-2000]||2));
   const j=Date.UTC(y,d.getMonth(),d.getDate());if(j<eq(y))y--;
   const n=Math.round((j-eq(y))/864e5),m=Math.floor(n/30),q=n%30+1,an='an '+romain(y-1791);
-  return m<12?(q===1?'1er':q)+' '+MOIS[m]+' '+an:(n-359)+(n===360?'er':'e')+' jour complémentaire '+an;
+  return m<12?(q===1?'1er':q)+' '+MOIS[m]+' '+an:(n-359)+(n===360?'er':'e')+' jour complémentaire '+an;
 }
 function horloge(){
   const d=new Date(),p=new Date(d.toLocaleString('en-US',{timeZone:'Europe/Paris'}));
@@ -50,14 +50,14 @@ let IDX=null,ALERTES=[],arretOuvert=null,tArret=null,pos=null;
 const v=()=>'?v='+Math.floor(Date.now()/6e4);
 async function json(u){const r=await fetch(DONNEES+u+v());if(!r.ok)throw r.status;return r.json()}
 let IDXt=0;
-async function chargerIndex(){ // index des arrêts : 80 Ko compressés, relu toutes les 30 min ; alertes et état : toutes les 5 min
+async function chargerIndex(){ // index des arrêts : 80 Ko compressés, relu toutes les 30 min ; alertes et état : toutes les 5 min
   try{if(!IDX||Date.now()-IDXt>18e5){IDX=await json('index.json');IDX.zones.forEach(z=>z.s=sansAccent(z[2]));IDXt=Date.now()}
     const a=await json('alertes.json');ALERTES=a.a;majStatut();recherche();if(arretOuvert)ouvrir(arretOuvert,false);alertes()}
   catch(e){$('#statut').textContent='Flux indisponibles pour le moment ; nouvel essai dans une minute.';setTimeout(chargerIndex,6e4)}
 }
 async function majStatut(){
   try{const s=await json('statut.json');const nets=Object.values(s.reseaux).map(r=>r.nom+(r.departs_temps_reel?'':' (théorique)')).join(', ');
-    $('#statut').innerHTML=`Flux de ${esc(hm(s.genere*1e3))} : ${esc(nets)}. Point plein : temps réel ; point creux : horaire théorique. Données Tisséo, SNCF Voyageurs, Région Occitanie (ODbL).`}catch(e){}
+    $('#statut').innerHTML=`<span title="Heure de la collecte">⟳ ${esc(hm(s.genere*1e3))}</span> · <i class="rt-pt"></i> temps réel · Tisséo, SNCF, liO (ODbL)`}catch(e){}
 }
 function couleurs(l){const c=hex(l[4])||'var(--ink)',t=hex(l[5])||(hex(l[4])?'#fff':'var(--bg)');return `background:${c};color:${t}`}
 function ligneZone(z,d){
@@ -242,19 +242,21 @@ async function planifier(ev,quand){ // quand : instant d'arrivée voulu (ms)
   else choix=l.sort((a,b)=>Date.parse(a.endTime)-Date.parse(b.endTime))[0];
   const res={t:Date.now(),it:choix,autres:l,dest,orig:dep,gps:!!o,acc:o?.acc,mauvais,ciel:ciel(met,choix?Date.parse(choix.startTime):arrivee,choix?Date.parse(choix.endTime):arrivee),arrivee};
   TRAJETS.set(cle,res);return res}
+const GOUTTE='<svg viewBox="0 0 24 24" aria-label="Pluie" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',VENT='<svg viewBox="0 0 24 24" aria-label="Rafales" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>';
 const MODEP={WALK:'pied',BUS:'bus',COACH:'car',TRAM:'tram',SUBWAY:'metro',AERIAL_LIFT:'cable',FUNICULAR:'funi'};
 const pictoLeg=m=>m==='WALK'?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/></svg>':picto(MODEP[m]||(/RAIL|SUBURBAN|LONG|HIGHSPEED|NIGHT/.test(m)?'train':'bus'));
-function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg('WALK')}${Math.round(l.duration/60)} min</span>`;
+function pastilleLeg(l){if(l.mode==='WALK')return `<span class="pas">${pictoLeg('WALK')}${Math.round(l.duration/60)} min</span>`;
   const c=hex(l.routeColor)||'var(--ink)',t=hex(l.routeTextColor)||'#fff';
   return `<span class="badge" style="background:${c};color:${t}">${pictoLeg(l.mode)}${esc(l.routeShortName||l.displayName||'')}</span>`}
 function resume(res){
   if(res.err)return `<p class="iti-err">${esc(res.err)}</p>`;const i=res.it;if(!i)return '<p class="iti-err">Zéro trajet en transports en commun pour cet horaire.</p>';
   const dep=Date.parse(i.startTime),arr=Date.parse(i.endTime),dans=Math.round((dep-Date.now())/6e4),retard=arr>res.arrivee+6e4;
   const legs=i.legs.filter(l=>!(l.mode==='WALK'&&l.duration<60));
-  return `<div class="iti-l1"><b>${dans<=0?'Partir maintenant':dans<90?`Partir dans ${dans} min`:'Partir à '+esc(hm(dep))}</b><span>${dans>0&&dans<90?esc(hm(dep))+' · ':''}arrivée ${esc(hm(arr))}${retard?' <em>en retard</em>':''}</span></div>
+  const pa='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/></svg>',dr='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4h10l-1 4h6v8H10l1-4H5"/></svg>';
+  return `<div class="iti-l1"><b aria-label="Départ">${pa}${esc(hm(dep))}${dans>0&&dans<90?` <small>${dans}\u00a0min</small>`:''}</b><span aria-label="Arrivée">${dr}${esc(hm(arr))}${retard?' <em>+'+Math.round((arr-res.arrivee)/6e4)+'\u00a0min</em>':''}</span></div>
    <div class="iti-l2">${legs.map(pastilleLeg).join('<span class="sep">›</span>')}</div>
-   <p class="iti-dest">${res.gps?'De ta position':'De '+esc(LIEU[0])} à ${esc(res.dest.n)}</p>
-   ${res.ciel?`<p class="iti-met">${res.ciel.mm>=.2?`Pluie prévue (${res.ciel.mm.toLocaleString('fr-FR')} mm/h)`:''}${res.ciel.mm>=.2&&res.ciel.raf>=55?', ':''}${res.ciel.raf>=55?`rafales à ${Math.round(res.ciel.raf)} km/h`:''}${res.mauvais?' : trajet avec le moins de marche':''}</p>`:''}`}
+   <p class="iti-dest">${esc(res.dest.n)}</p>
+   ${res.ciel?`<p class="iti-met">${res.ciel.mm>=.2?`<span>${GOUTTE}${nf(res.ciel.mm)}\u00a0mm/h</span>`:''}${res.ciel.raf>=55?`<span>${VENT}${Math.round(res.ciel.raf)}\u00a0km/h</span>`:''}</p>`:''}`}
 async function trajetsAgenda(){
   const now=Date.now(),fin=now+36*36e5,list=[];
   for(const e of [...EV,...EXT]){if(!e.l||!e.h)continue;
@@ -277,10 +279,10 @@ function polyligne(p,prec){let i=0,la=0,lo=0;const f=10**(prec||6),o=[];
 let ITI_COURANT=null;
 async function detail(cle){
   const r=TRAJETS.get(cle);if(!r||!r.it)return;const i=r.it;ITI_COURANT=r;
-  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers?i.transfers+' correspondance'+(i.transfers>1?'s':''):'direct'} · ${Math.round(marche(i)/60)} min à pied</p>
-   <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
+  $('#iti-etapes').innerHTML=`<p class="iti-tete"><b>${esc(hm(Date.parse(i.startTime)))} → ${esc(hm(Date.parse(i.endTime)))}</b> · ${Math.round(i.duration/60)} min · ${i.transfers?i.transfers+' correspondance'+(i.transfers>1?'s':''):'direct'} · ${Math.round(marche(i)/60)} min à pied</p>
+   <p class="note" id="gps">${r.gps?`Départ depuis ta position (précision ${Math.round(r.acc)} m).`:'Départ depuis le lieu choisi dans Météo. Autorise la position pour partir de là où tu es.'}</p>
    <ol class="etapes">${i.legs.map(l=>{const d=Date.parse(l.startTime),a=Date.parse(l.endTime),rt=l.realTime?'<i class="rt"></i>':'<i></i>';
-     if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)} min à pied, ${l.distance>=1000?(l.distance/1000).toFixed(1)+' km':Math.round(l.distance||0)+' m'}, jusqu'à ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;
+     if(l.mode==='WALK')return `<li class="marche"><span class="h">${esc(hm(d))}</span><span>${pictoLeg('WALK')} ${Math.round(l.duration/60)} min à pied, ${l.distance>=1000?(l.distance/1000).toFixed(1)+' km':Math.round(l.distance||0)+' m'}, jusqu'à ${esc(l.to.name==='END'?r.dest.n:l.to.name)}</span></li>`;
      return `<li><span class="h">${esc(hm(d))}</span><span>${pastilleLeg(l)} <b>${esc(l.from.name)}</b>${l.from.track?` voie ${esc(l.from.track)}`:''}<br>direction ${esc(l.headsign||l.tripTo?.name||'')} ${rt}<br>${(l.intermediateStops||[]).length+1} arrêt${(l.intermediateStops||[]).length?'s':''} jusqu'à <b>${esc(l.to.name)}</b>, ${esc(hm(a))}</span></li>`}).join('')}
     <li class="fin"><span class="h">${esc(hm(Date.parse(i.endTime)))}</span><span>Arrivée : ${esc(r.dest.n)}</span></li></ol>`;
   dIti.showModal();
@@ -293,7 +295,7 @@ async function detail(cle){
     setTimeout(()=>{carte.invalidateSize();if(tous.length)carte.fitBounds(tous,{padding:[24,24]})},60);
     suivi=navigator.geolocation?.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
       if(!pointIci)pointIci=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1f5f6b',fillOpacity:1}).addTo(carte);else pointIci.setLatLng(ll);
-      $('#gps').textContent=`Position suivie en direct (précision ${Math.round(p.coords.accuracy)} m).`},null,{enableHighAccuracy:true,maximumAge:5000})}
+      $('#gps').textContent=`Position suivie en direct (précision ${Math.round(p.coords.accuracy)} m).`},null,{enableHighAccuracy:true,maximumAge:5000})}
   catch(e){$('#iti-carte').innerHTML='<p class="vide">Carte indisponible.</p>'}
 }
 $('#ev').addEventListener('click',x=>{const b=x.target.closest('.trajet[data-ok="1"]');if(b)detail(b.dataset.k)});
@@ -336,8 +338,8 @@ async function meteo(){
     catch(e){const c=garde('meteo-cache');if(!c||c.n!==n)throw e;[a,b]=[c.a,c.b];cache=c.t}
     const c=a.current,w=WMO[c.weather_code]||['—'];
     $('#maint').innerHTML=`<div class="maint">${icone(c.weather_code,c.is_day)}<span class="tbig">${Math.round(c.temperature_2m)}°</span><span>${esc(w[0])}, ressenti ${Math.round(c.apparent_temperature)}°</span></div>
-     <div class="grille"><div><small>Nuages</small><b>${c.cloud_cover} %</b></div><div><small>Pluie</small><b>${nf(c.precipitation)} mm</b></div>
-     <div><small>Vent</small><b>${fleche(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/h</b><small>rafales ${Math.round(c.wind_gusts_10m)}</small></div></div>
+     <div class="grille"><div><small>Nuages</small><b>${c.cloud_cover} %</b></div><div><small>Pluie</small><b>${nf(c.precipitation)} mm</b></div>
+     <div><small>Vent</small><b>${fleche(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} km/h</b><small>rafales ${Math.round(c.wind_gusts_10m)}</small></div></div>
      <p class="note">${esc(n)}, relevé modélisé de ${esc(c.time.slice(11))}${cache?` · service météo injoignable : dernier relevé reçu à ${esc(hm(cache))}`:''}</p>`;
     window.METEO_C={c,n,a};window.dispatchEvent(new CustomEvent('polis-meteo',{detail:{c,n,a}}));
     const h=a.hourly,i0=Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)));
@@ -349,7 +351,7 @@ async function meteo(){
       tuiles.push(`<div><small>${t.slice(11,13)} h</small>${icone(h.weather_code[i],h.is_day[i])}<b>${Math.round(h.temperature_2m[i])}°</b><small class="nua">${h.cloud_cover?h.cloud_cover[i]+' % nuages':''}</small><small>${h.precipitation[i]>0?nf(h.precipitation[i])+' mm':'&nbsp;'}</small></div>`)});
     $('#heures').innerHTML=tuiles.join('');
     const jour=(t,i)=>i===0?'Aujourd\'hui':i===1?'Demain':new Date(t+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});
-    const rangJ=(d,i,t,pr)=>`<li><span>${esc(jour(t,i))}</span>${icone(d.weather_code[i])}<div><small>${esc((WMO[d.weather_code[i]]||['—'])[0])}</small><small>${d.precipitation_sum[i]>0?' · '+nf(d.precipitation_sum[i])+' mm':''}${pr!=null?' · '+pr+' %':''} · rafales ${Math.round(d.wind_gusts_10m_max[i])} km/h</small></div><span class="t">${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></span></li>`;
+    const rangJ=(d,i,t,pr)=>`<li><span>${esc(jour(t,i))}</span>${icone(d.weather_code[i])}<div><small>${esc((WMO[d.weather_code[i]]||['—'])[0])}</small><small>${d.precipitation_sum[i]>0?' · '+nf(d.precipitation_sum[i])+' mm':''}${pr!=null?' · '+pr+' %':''} · rafales ${Math.round(d.wind_gusts_10m_max[i])} km/h</small></div><span class="t">${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></span></li>`;
     $('#j4').innerHTML=a.daily.time.slice(0,4).map((t,i)=>rangJ(a.daily,i,t)).join('');
     $('#j14').innerHTML=b.daily.time.map((t,i)=>i<4?'':rangJ(b.daily,i,t,b.daily.precipitation_probability_max[i])).join('');
   }catch(e){$('#maint').innerHTML='<p class="vide">Service météo injoignable : nouvel essai dans une minute.</p>';setTimeout(meteo,6e4)}
@@ -382,7 +384,7 @@ function soleil(){
   const t=x=>x?hm(x):'—';
   const az=a=>['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'][Math.round(a/45)%8];
   $('#sol').innerHTML=[['Aube astronomique',t(o.astro?.[0])],['Aube nautique',t(o.nautique?.[0])],['Aube civile',t(o.civil?.[0])],['Lever',t(o.lever?.[0]),1],['Midi solaire',`${t(o.midi)} · ${hmx.toFixed(1)}°`],['Coucher',t(o.lever?.[1]),1],['Crépuscule civil',t(o.civil?.[1])],['Crépuscule nautique',t(o.nautique?.[1])],['Crépuscule astronomique',t(o.astro?.[1])],
-    ['Durée du jour',`${Math.floor(dd/60)} h ${String(Math.round(dd%60)).padStart(2,'0')}`,1],['Depuis hier',`${dv>0?'+':dv<0?'−':''}${Math.abs(dv)} min`],['Soleil maintenant',ici.h>-.833?`${ici.h.toFixed(1)}° au ${az(ici.az)}`:`${Math.abs(ici.h).toFixed(1)}° sous l'horizon`]]
+    ['Durée du jour',`${Math.floor(dd/60)} h ${String(Math.round(dd%60)).padStart(2,'0')}`,1],['Depuis hier',`${dv>0?'+':dv<0?'−':''}${Math.abs(dv)} min`],['Soleil maintenant',ici.h>-.833?`${ici.h.toFixed(1)}° au ${az(ici.az)}`:`${Math.abs(ici.h).toFixed(1)}° sous l'horizon`]]
     .map(([a,b,f])=>`<li${f?' class="fort"':''}><span>${a}</span><span>${esc(b)}</span></li>`).join('');
   dessinCiel();
 }
@@ -395,12 +397,23 @@ function dessinCiel(){
   const now=(Date.now()-j)/6e4,hn=hauteur(new Date(),la,lo).h;
   s.innerHTML=bande(max,0,'light-dark(#fbf3ea,#1c2229)')+bande(0,-6,'light-dark(#f1ddd0,#232a33)')+bande(-6,-12,'light-dark(#dfe6ea,#1a2028)')+bande(-12,min,'light-dark(#ccd6dd,#141920)')
    +`<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--mute)"/>`
-   +`<polyline fill="none" stroke="var(--brique)" stroke-width="2.5" points="${pts.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}"/>`
+   +[[30,'jour'],[-3,'civil'],[-9,'nautique'],[-15,'astronomique']].map(([h,l])=>`<text x="${W-6}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${l}</text>`).join('')
+   +`<polyline fill="none" stroke="var(--brique)" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}"/>`
+   +`<g id="ciel-survol" visibility="hidden"><line y1="0" y2="${H-18}" stroke="var(--mute)" stroke-dasharray="2 3"/><circle r="5" fill="var(--bg)" stroke="var(--brique)" stroke-width="2"/><rect rx="4" height="22" fill="var(--ink)"/><text font-size="12" fill="var(--bg)"></text></g>`
    +[0,6,12,18,24].map(h=>`<text x="${Math.min(W-14,Math.max(2,x(h*60)-8))}" y="${H-4}" font-size="12" fill="var(--mute)">${h} h</text>`).join('')
    +`<text x="4" y="${y0-4}" font-size="12" fill="var(--mute)">horizon</text>`
    +`<circle class="pouls" cx="${x(now)}" cy="${y(hn)}" r="7" fill="var(--brique)"/>`;
 }
 new ResizeObserver(dessinCiel).observe($('#ciel'));
+$('#ciel').addEventListener('pointermove',e=>{const s=$('#ciel'),g=$('#ciel-survol');if(!g)return;const r=s.getBoundingClientRect(),W=r.width,H=r.height,px=Math.max(0,Math.min(W,e.clientX-r.left)),m=Math.round(px/W*1440);
+  const [,la,lo]=LIEU,j0=new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Paris'})+'T00:00:00'),t=new Date(+j0+m*6e4),h=hauteur(t,la,lo).h;
+  const max=72,min=-20,y0=(H-22)*max/(max-min),y=v=>Math.max(min,v)<0?y0+(-Math.max(min,v))/(-min)*(H-22-y0):y0-v/max*(y0-8),cy=y(h);
+  const txt=`${hm(t)} · ${h.toLocaleString('fr-FR',{maximumFractionDigits:1})}°`,lw=txt.length*6.6+12,tx=Math.min(W-lw-2,Math.max(2,px+8));
+  g.setAttribute('visibility','visible');g.querySelector('line').setAttribute('x1',px);g.querySelector('line').setAttribute('x2',px);
+  g.querySelector('circle').setAttribute('cx',px);g.querySelector('circle').setAttribute('cy',cy);
+  g.querySelector('rect').setAttribute('x',tx);g.querySelector('rect').setAttribute('y',Math.max(2,cy-30));g.querySelector('rect').setAttribute('width',lw);
+  const tt=g.querySelector('text');tt.setAttribute('x',tx+6);tt.setAttribute('y',Math.max(2,cy-30)+15);tt.textContent=txt});
+$('#ciel').addEventListener('pointerleave',()=>$('#ciel-survol')?.setAttribute('visibility','hidden'));
 
 /* ---------- Démarrage ---------- */
 selLieu();vue();horloge();setInterval(horloge,15e3);
@@ -410,6 +423,6 @@ meteo();setInterval(meteo,9e5);
 soleil();setInterval(soleil,6e4);
 agenda();externe();setInterval(externe,9e5);setInterval(()=>{if(!$('#console').hidden)agenda()},12e4);
 window.P2={get IDX(){return IDX},donnees:json,couleurs,picto,RESEAU};
-window.P={$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
+window.P={planifier,$,esc,garde,hm,ymd,hex,nf,dist,sansAccent,republicain,heures,hauteur,occurrences,dateParis,editer,agenda,toast,position,geocoder,pluie,ciel,marche,pastilleLeg,pictoLeg,resume,polyligne,chargerLeaflet,detail,TRAJETS,MARGE,get EV(){return EV},get EXT(){return EXT},get LIEU(){return LIEU},get ICI(){return ICI},get courant(){return ITI_COURANT},get carte(){return carte}};
 window.dispatchEvent(new Event('polis-pret'));
 }

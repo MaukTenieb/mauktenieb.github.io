@@ -14,12 +14,11 @@ function soljour() {
   const [n, la, lo] = P.LIEU, m = midi(ymd(new Date())), o = P.heures(m, la, lo), v = P.heures(ajoute(m, -1), la, lo);
   if (!o.lever) return '';
   const d = (o.lever[1] - o.lever[0]) / 6e4, dv = Math.round(d - (v.lever[1] - v.lever[0]) / 6e4);
-  $('#soljour').innerHTML = `<span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 7l3-3 3 3"/>')} lever ${esc(hm(o.lever[0]))}</span><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 5l3 3 3-3"/>')} coucher ${esc(hm(o.lever[1]))}</span><span>${Math.floor(d / 60)} h ${String(Math.round(d % 60)).padStart(2, '0')} de jour (${dv >= 0 ? '+' : '−'}${Math.abs(dv)} min)</span>`;
+  $('#soljour').innerHTML = `<span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 7l3-3 3 3"/>')} lever ${esc(hm(o.lever[0]))}</span><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 5l3 3 3-3"/>')} coucher ${esc(hm(o.lever[1]))}</span><span>${Math.floor(d / 60)} h ${String(Math.round(d % 60)).padStart(2, '0')} de jour (${dv >= 0 ? '+' : '−'}${Math.abs(dv)} min)</span>`;
   return `lever ${hm(o.lever[0])} · coucher ${hm(o.lever[1])}`;
 }
-const mini = d => { $('#mini').textContent = `${Math.round(d.c.temperature_2m)}° · ${soljour()}`; };
-addEventListener('polis-meteo', e => mini(e.detail));
-if (window.METEO_C) mini(window.METEO_C); else soljour();
+addEventListener('polis-meteo', () => soljour());
+soljour();
 
 /* ---------- Planning ---------- */
 let CV = garde('cal-vue') || (innerWidth < 600 ? 'mois' : 'semaine'), CD = new Date();
@@ -106,7 +105,8 @@ function notes() {
   const l = NOTES.filter(n => !q || P.sansAccent(n.t).includes(q)).sort(tri);
   $('#notes').innerHTML = l.map(carte).join('') || `<p class="vide">${q ? 'Zéro note pour cette recherche.' : 'Tableau vierge : écris ta première note.'}</p>`;
   const p = NOTES.filter(n => n.pin).sort(tri);
-  $('#notes-pin').innerHTML = p.map(carte).join('') || '<p class="vide">Épingle une note pour la voir ici.</p>';
+  $('#notes-pin').innerHTML = p.slice(0, 6).map(n => `<span class="db-pi c-${esc(n.c)}">${esc(n.t.split('\n')[0])}</span>`).join('');
+  $('#notes-pin').hidden = !p.length;
 }
 $('#pi-f').onsubmit = e => { e.preventDefault(); const t = $('#pi-t').value.trim(); if (!t) return; NOTES.push({ id: Date.now().toString(36), t, c: couleur, pin: false, ts: Date.now() }); sauver(); $('#pi-t').value = ''; notes(); };
 $('#pi-t').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#pi-f').requestSubmit(); });
@@ -121,8 +121,8 @@ function actionNote(e) {
     t.onblur = () => { const v = t.innerText.trim(); t.contentEditable = 'false'; if (v && v !== n.t) { n.t = v; n.ts = Date.now(); sauver(); } notes(); };
   }
 }
-$('#notes').addEventListener('click', actionNote); $('#notes-pin').addEventListener('click', actionNote);
-for (const z of ['#notes', '#notes-pin']) $(z).addEventListener('keydown', e => { const t = e.target.closest('.n-t'); if (t && !t.isContentEditable && e.key === 'Enter') { e.preventDefault(); t.click(); } if (t && t.isContentEditable && e.key === 'Escape') t.blur(); });
+$('#notes').addEventListener('click', actionNote);
+for (const z of ['#notes']) $(z).addEventListener('keydown', e => { const t = e.target.closest('.n-t'); if (t && !t.isContentEditable && e.key === 'Enter') { e.preventDefault(); t.click(); } if (t && t.isContentEditable && e.key === 'Escape') t.blur(); });
 notes();
 
 /* ---------- Trajets libres ---------- */
@@ -182,10 +182,10 @@ async function chercher(plusTard) {
     const marques = [i === best && 'Le plus rapide', i === moinsC && l.length > 1 && i !== best && 'Moins de correspondances', i === moinsM && l.length > 1 && i !== best && i !== moinsC && 'Moins de marche'].filter(Boolean);
     const legs = i.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
     const c = P.ciel(met, dep, arr);
-    return `<button class="option" data-cle="${cle}"><span class="o-l1"><b>${esc(hm(dep))} → ${esc(hm(arr))}</b><span class="o-dur">${Math.round(i.duration / 60)} min</span></span>
+    return `<button class="option" data-cle="${cle}"><span class="o-l1"><b>${esc(hm(dep))} → ${esc(hm(arr))}</b><span class="o-dur">${Math.round(i.duration / 60)} min</span></span>
       <span class="iti-l2">${legs.map(P.pastilleLeg).join('<span class="sep">›</span>')}</span>
-      <span class="o-l3">${dans > 0 ? `départ dans ${dans} min · ` : ''}${i.transfers ? i.transfers + ' correspondance' + (i.transfers > 1 ? 's' : '') : 'direct'} · ${Math.round(walk(i) / 60)} min à pied${i.legs.some(g => g.realTime) ? ' · <i class="rt-pt"></i> temps réel' : ''}${marques.map(m => ` · <em>${m}</em>`).join('')}</span>
-      ${c ? `<span class="iti-met">${c.mm >= .2 ? `Pluie prévue (${P.nf(c.mm)} mm/h)` : ''}${c.mm >= .2 && c.raf >= 55 ? ', ' : ''}${c.raf >= 55 ? `rafales à ${Math.round(c.raf)} km/h` : ''}</span>` : ''}</button>`;
+      <span class="o-l3">${dans > 0 ? `départ dans ${dans} min · ` : ''}${i.transfers ? i.transfers + ' correspondance' + (i.transfers > 1 ? 's' : '') : 'direct'} · ${Math.round(walk(i) / 60)} min à pied${i.legs.some(g => g.realTime) ? ' · <i class="rt-pt"></i> temps réel' : ''}${marques.map(m => ` · <em>${m}</em>`).join('')}</span>
+      ${c ? `<span class="iti-met">${c.mm >= .2 ? `Pluie prévue (${P.nf(c.mm)} mm/h)` : ''}${c.mm >= .2 && c.raf >= 55 ? ', ' : ''}${c.raf >= 55 ? `rafales à ${Math.round(c.raf)} km/h` : ''}</span>` : ''}</button>`;
   }).join('') + `<button class="btn tard" id="tr-tard">Trajets plus tard</button>`;
   $('#tr-tard').onclick = () => chercher(new Date(Date.parse(l[l.length - 1].startTime) + 6e4));
 }
@@ -221,7 +221,7 @@ function afficher(p) {
   const ins = l.mode === 'WALK' ? `Marche jusqu'à ${esc(l.to.name === 'END' ? G.r.dest.n : l.to.name)}`
     : `${P.pastilleLeg(l)} direction ${esc(l.headsign || '')} · descends à <b>${esc(l.to.name)}</b>`;
   const avant = Math.round((Date.parse(l.startTime) - Date.now()) / 6e4);
-  const att = avant > 0 ? (l.mode === 'WALK' ? `Départ à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min` : `Passage à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min, depuis ${esc(l.from.name)}${l.from.track ? ', voie ' + esc(l.from.track) : ''}`) : '';
+  const att = avant > 0 ? (l.mode === 'WALK' ? `Départ à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min` : `Passage à ${esc(hm(Date.parse(l.startTime)))}, dans ${avant} min, depuis ${esc(l.from.name)}${l.from.track ? ', voie ' + esc(l.from.track) : ''}`) : '';
   $('#guide').innerHTML = `<p class="g-ins">${ins}</p><p class="g-det">${att || (d != null ? (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' · ' : '') + reste + ' min'}</p>
     <p class="g-fin">Arrivée prévue ${esc(hm(fin))}${suiv ? ` · ensuite : ${suiv.mode === 'WALK' ? 'marche ' + Math.round(suiv.duration / 60) + ' min' : esc(suiv.routeShortName || '') + ' vers ' + esc(suiv.to.name)}` : ''}</p>`;
 }
@@ -248,56 +248,82 @@ $('#guider').onclick = () => G ? arreter() : guider();
 $('#dlg-iti').addEventListener('close', arreter);
 document.addEventListener('visibilitychange', async () => { if (G && !document.hidden && !G.lock) try { G.lock = await navigator.wakeLock?.request('screen'); } catch (e) {} });
 
-/* ---------- Tableau de bord : tuiles ---------- */
+/* ---------- Vue générale : carte GPS en direct et données ---------- */
 const P2 = window.P2;
+const ic = p => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const IC = { haut: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'), bas: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'), goutte: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
+  sec: ic('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M5 5l14 14"/>'), nuage: ic('<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>'),
+  lever: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 6l3-3 3 3"/>'), coucher: ic('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v5M9 5l3 3 3-3"/>'),
+  partir: ic('<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 12l3-4 3 2 2 3M11 8l-1 5"/>'), cible: ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>') };
 function tuileCiel(d) {
-  const { c, a } = d, w = (window.WMO_NOMS || {})[c.weather_code];
-  const h = a.hourly, i0 = Math.max(0, h.time.findIndex(t => t >= c.time.slice(0, 13)));
+  const { c, a } = d, h = a.hourly, i0 = Math.max(0, h.time.findIndex(t => t >= c.time.slice(0, 13)));
   let pl = null; for (let i = i0; i < Math.min(i0 + 12, h.time.length); i++) if (h.precipitation[i] >= .2) { pl = h.time[i].slice(11, 13); break; }
-  const fin = h.time[Math.min(i0 + 12, h.time.length - 1)].slice(11, 13);
-  const [n, la, lo] = P.LIEU, o = P.heures(midi(ymd(new Date())), la, lo);
-  const ico = document.querySelector('#maint .maint svg')?.outerHTML || '';
-  $('#t-ciel').innerHTML = `<div class="tc-1">${ico}<span class="tc-t">${Math.round(c.temperature_2m)}°</span><span class="tc-mm"><span>max <b>${Math.round(a.daily.temperature_2m_max[0])}°</b></span><span>min <b>${Math.round(a.daily.temperature_2m_min[0])}°</b></span><small>ressenti ${Math.round(c.apparent_temperature)}°</small></span></div>
-    <p class="tc-l">${pl ? `Pluie vers ${pl} h` : `Sec jusqu'à ${fin} h`}, ${c.cloud_cover} % de nuages</p>
-    ${o.lever ? `<p class="tc-sol"><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 7l3-3 3 3"/>')}${esc(hm(o.lever[0]))}</span><span>${I('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 5l3 3 3-3"/>')}${esc(hm(o.lever[1]))}</span><span class="tc-lieu">${esc(n)}</span></p>` : ''}`;
+  const [, la, lo] = P.LIEU, o = P.heures(midi(ymd(new Date())), la, lo), svg = document.querySelector('#maint .maint svg')?.outerHTML || '';
+  $('#t-ciel').innerHTML = `<span class="w-ico">${svg}</span><b class="w-t">${Math.round(c.temperature_2m)}°</b>
+    <span class="w-c">${IC.haut}${Math.round(a.daily.temperature_2m_max[0])}°</span><span class="w-c">${IC.bas}${Math.round(a.daily.temperature_2m_min[0])}°</span>
+    <span class="w-c">${pl ? IC.goutte + pl + '\u00a0h' : IC.sec}</span><span class="w-c">${IC.nuage}${c.cloud_cover}\u00a0%</span>
+    ${o.lever ? `<span class="w-c">${IC.lever}${esc(hm(o.lever[0]))}</span><span class="w-c">${IC.coucher}${esc(hm(o.lever[1]))}</span>` : ''}`;
 }
 addEventListener('polis-meteo', e => tuileCiel(e.detail));
 if (window.METEO_C?.a) tuileCiel(window.METEO_C);
 
-// GPS : carte en direct, adresse, précision
+// Prochain rendez-vous et son itinéraire
+let RDV = null;
+async function tuileRdv() {
+  const now = Date.now(), fin = now + 7 * 864e5, l = [];
+  for (const e of [...P.EV, ...P.EXT]) if (e.h) for (const k of P.occurrences(e, ymd(new Date()), ymd(new Date(fin)))) { const t = P.dateParis(k, e.h); if (t > now) l.push([e, t]); }
+  l.sort((a, b) => a[1] - b[1]); RDV = l[0] || null;
+  if (!RDV) { $('#t-rdv').hidden = true; carteRdv(); return; }
+  $('#t-rdv').hidden = false;
+  const [e, t] = RDV, jour = ymd(new Date(t)) === ymd(new Date()) ? '' : jourFr(new Date(t), { weekday: 'short', day: 'numeric' }) + ' ';
+  let it = '';
+  if (e.l && t - now < 36 * 36e5) { const r = await P.planifier(e, t); if (r?.it) { const dep = Date.parse(r.it.startTime), legs = r.it.legs.filter(g => !(g.mode === 'WALK' && g.duration < 60));
+    it = `<span class="w-c w-dep">${IC.partir}<b>${esc(hm(dep))}</b></span><span class="iti-l2">${legs.map(P.pastilleLeg).join('')}</span>`; RDV.dest = r.dest; } }
+  $('#t-rdv').innerHTML = `<b class="w-h">${esc(jour)}${esc(e.h)}</b><span class="w-ti">${esc(e.t || '')}</span>${it}`;
+  carteRdv();
+}
+addEventListener('polis-agenda', () => tuileRdv());
+
+// GPS : carte en direct, précision, arrêts proches, destination du prochain rendez-vous
 const GPSV = {};
 async function gps(idCarte, idOu, actif) {
-  const v = GPSV[idCarte] || (GPSV[idCarte] = { carte: null, m: null, cercle: null, watch: null, adr: null, t: 0 });
+  const v = GPSV[idCarte] || (GPSV[idCarte] = { carte: null, m: null, cercle: null, watch: null, adr: null, t: 0, suivre: true });
   if (!actif) { if (v.watch != null) navigator.geolocation.clearWatch(v.watch); v.watch = null; return; }
-  if (v.watch != null || !navigator.geolocation) return;
   await P.chargerLeaflet();
-  if (!v.carte) { v.carte = L.map(idCarte, { zoomControl: false, attributionControl: true }).setView([P.LIEU[1], P.LIEU[2]], 13);
+  if (!v.carte) { v.carte = L.map(idCarte, { zoomControl: false }).setView([P.LIEU[1], P.LIEU[2]], 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(v.carte);
-    v.carte.attributionControl.setPrefix(''); }
-  setTimeout(() => v.carte.invalidateSize(), 50);
-  $('#' + idOu).textContent = 'Recherche du signal GPS…';
+    v.carte.attributionControl.setPrefix(''); v.couche = L.layerGroup().addTo(v.carte); v.carte.on('dragstart', () => { v.suivre = false; }); }
+  setTimeout(() => v.carte.invalidateSize(), 60);
+  if (v.watch != null || !navigator.geolocation) return;
   v.watch = navigator.geolocation.watchPosition(async p => {
     const ll = [p.coords.latitude, p.coords.longitude], acc = Math.round(p.coords.accuracy);
-    if (!v.m) { v.cercle = L.circle(ll, { radius: acc, color: '#1f5f6b', weight: 1, fillOpacity: .12 }).addTo(v.carte); v.m = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1f5f6b', fillOpacity: 1 }).addTo(v.carte); v.carte.setView(ll, 16); }
-    else { v.m.setLatLng(ll); v.cercle.setLatLng(ll).setRadius(acc); v.carte.panTo(ll); }
+    if (!v.m) { v.cercle = L.circle(ll, { radius: acc, color: '#1f5f6b', weight: 1, fillOpacity: .12 }).addTo(v.carte); v.m = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1f5f6b', fillOpacity: 1 }).addTo(v.carte); v.carte.setView(ll, 16); }
+    else { v.m.setLatLng(ll); v.cercle.setLatLng(ll).setRadius(acc); if (v.suivre) v.carte.panTo(ll); }
     if (!v.adr || P.dist(ll, v.adr) > .08 || Date.now() - v.t > 12e4) {
       v.adr = ll; v.t = Date.now();
-      try { const r = await (await fetch(`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`)).json(); v.lib = r.features?.[0]?.properties?.label || ''; } catch (e) {}
+      try { const r = await (await fetch(`https://api-adresse.data.gouv.fr/reverse/?lat=${ll[0]}&lon=${ll[1]}&limit=1`)).json(); const f = r.features?.[0]?.properties; v.lib = f ? (f.name || f.label) : ''; } catch (e) {}
     }
-    $('#' + idOu).textContent = `${v.lib || ll.map(x => x.toFixed(5)).join(', ')} · précision ${acc} m`;
+    $('#' + idOu).innerHTML = `<button type="button" class="ico" data-recentrer="${idCarte}" aria-label="Recentrer sur ma position">${IC.cible}</button><span>${esc(v.lib || ll.map(x => x.toFixed(4)).join(', '))}</span><small>±${acc}\u00a0m</small>`;
     window.dispatchEvent(new CustomEvent('polis-ici', { detail: ll }));
-  }, () => { $('#' + idOu).textContent = 'Le navigateur garde ta position privée : autorise la localisation pour activer le GPS.'; v.watch = null; }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }, () => { $('#' + idOu).innerHTML = `<button type="button" class="ico" id="${idOu}-go" aria-label="Activer le GPS">${IC.cible}</button>`; v.watch = null; $('#' + idOu + '-go').onclick = () => gps(idCarte, idOu, true); },
+  { enableHighAccuracy: true, maximumAge: 5000 });
 }
-$('#gps-carte').addEventListener('click', () => gps('gps-carte', 'gps-ou', true));
-navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') { if (!$('#console').hidden) gps('gps-carte', 'gps-ou', true); if (!$('#trajet').hidden) gps('tr-carte', 'tr-ou', true); } }).catch(() => {});
+document.addEventListener('click', e => { const b = e.target.closest('[data-recentrer]'); if (!b) return; const v = GPSV[b.dataset.recentrer]; if (v?.m) { v.suivre = true; v.carte.setView(v.m.getLatLng(), 16); } });
+$('#gps-go').onclick = () => gps('gps-carte', 'gps-ou', true);
+function carteRdv() {
+  const v = GPSV['gps-carte']; if (!v?.couche || !window.L) return;
+  v.couche.clearLayers();
+  if (RDV?.dest) L.marker([RDV.dest.lat, RDV.dest.lon], { icon: L.divIcon({ className: 'pin-rdv', html: `<span>${esc(RDV[0].h)}</span>`, iconSize: [52, 26], iconAnchor: [26, 26] }), title: RDV[0].t || '' }).addTo(v.couche);
+  for (const z of ARRETS) L.marker([z[3], z[4]], { icon: L.divIcon({ className: 'pin-arret', html: P2.picto(z[5][0] || 'bus'), iconSize: [26, 26] }), title: z[2] }).addTo(v.couche);
+}
 addEventListener('polis-vue', e => {
-  gps('gps-carte', 'gps-ou', e.detail === 'console' && GPSV['gps-carte']?.carte);
+  gps('gps-carte', 'gps-ou', e.detail === 'console');
   gps('tr-carte', 'tr-ou', e.detail === 'trajet');
-  if (e.detail === 'console') departsTuile();
+  if (e.detail === 'console') { departsTuile(); tuileRdv(); }
 });
 
-// Départs : arrêt favori, sinon le plus proche
-let ICI_D = null;
+// Départs : arrêt favori, sinon les trois arrêts les plus proches
+let ICI_D = null, ARRETS = [];
 addEventListener('polis-ici', e => { const premier = !ICI_D; ICI_D = e.detail; if (premier) departsTuile(); });
 async function departsTuile() {
   const IDX = P2.IDX; if (!IDX) { setTimeout(departsTuile, 1500); return; }
@@ -306,15 +332,16 @@ async function departsTuile() {
   if (fz) zs = [fz];
   else if (ICI_D) { const vu = new Set(); zs = IDX.zones.filter(x => x[6]?.length).map(x => [x, P.dist(ICI_D, [x[3], x[4]])]).sort((a, b) => a[1] - b[1])
     .filter(([x, d]) => d < .6 && !vu.has(x[2]) && vu.add(x[2])).slice(0, 3).map(x => x[0]); }
-  if (!zs.length) { $('#t-dep-nom').textContent = 'Départs'; $('#t-dep').innerHTML = '<li class="vide">Active le GPS ou mets un arrêt en favori.</li>'; return; }
-  $('#t-dep-nom').textContent = fz ? fz[2] : 'Autour de toi';
+  ARRETS = zs; carteRdv();
+  if (!zs.length) { $('#t-dep').innerHTML = ''; return; }
   const now = Date.now() / 1e3, grp = new Map();
   await Promise.all(zs.map(async z => { let d = []; try { d = (await P2.donnees('a/' + z[0] + '.json')).d; } catch (e) {}
     for (const x of d) { const t = x[1] || x[0]; if (t < now - 30 || x[2]) continue; const k = x[3] + '|' + x[4]; if (!grp.has(k)) grp.set(k, { z, l: [] }); grp.get(k).l.push(x); } }));
   const rang = [...grp.values()].map(g => (g.l.sort((a, b) => (a[1] || a[0]) - (b[1] || b[0])), g)).sort((a, b) => (a.l[0][1] || a.l[0][0]) - (b.l[0][1] || b.l[0][0])).slice(0, 5);
   $('#t-dep').innerHTML = rang.map(({ z, l: g }) => { const l = IDX.lignes[g[0][3]];
-    return `<li><span class="badge" style="${P2.couleurs(l)}">${P2.picto(l[3])}${esc(l[1])}</span><span class="dir">${esc(g[0][4] || l[2])}${fz ? '' : `<small>${esc(z[2])}</small>`}</span><span class="min">${g.slice(0, 2).map(x => { const t = x[1] || x[0], m = Math.max(0, Math.round((t - now) / 60)); return `<span><i class="${x[1] ? 'rt' : ''}"></i>${m < 60 ? m + ' min' : esc(hm(t * 1e3))}</span>`; }).join('')}</span></li>`; }).join('') || '<li class="vide">Zéro départ d\'ici deux heures et demie.</li>';
+    return `<li><span class="badge" style="${P2.couleurs(l)}">${P2.picto(l[3])}${esc(l[1])}</span><span class="dir">${esc(g[0][4] || l[2])}<small>${esc(z[2])}</small></span><span class="min">${g.slice(0, 2).map(x => { const t = x[1] || x[0], m = Math.max(0, Math.round((t - now) / 60)); return `<span><i class="${x[1] ? 'rt' : ''}"></i>${m < 60 ? m + '\u00a0min' : esc(hm(t * 1e3))}</span>`; }).join('')}</span></li>`; }).join('');
 }
-setInterval(() => { if (!$('#console').hidden && !document.hidden) departsTuile(); }, 6e4);
-departsTuile();
+setInterval(() => { if (!$('#console').hidden && !document.hidden) { departsTuile(); tuileRdv(); } }, 6e4);
+if (!$('#console').hidden) gps('gps-carte', 'gps-ou', true);
+departsTuile(); tuileRdv();
 }
