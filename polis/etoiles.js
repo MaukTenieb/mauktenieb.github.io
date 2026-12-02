@@ -114,7 +114,7 @@ function lireCap(e) {
   CAP.t = Date.now();
   let h = e.gps != null ? e.gps - (screen.orientation?.angle || 0) : e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? 360 - e.alpha : null;
   if (h == null) return; h = (h + (screen.orientation?.angle || 0) + 360) % 360;
-  CAP.h = CAP.h == null ? h : (CAP.h + ((((h - CAP.h) % 360) + 540) % 360 - 180) * .2 + 360) % 360;
+  CAP.h = CAP.h == null ? h : (CAP.h + ((((h - CAP.h) % 360) + 540) % 360 - 180) * .6 + 360) % 360;
   if (!CAP.raf) CAP.raf = requestAnimationFrame(appliquerCap);
 }
 function appliquerCap() {
@@ -137,24 +137,15 @@ async function activerCap() {
       capteurAbs.start(); } catch (e) { $('#t-cap')?.classList.add('muet'); } }, 1200);
 }
 activerCap();
+if (typeof DeviceOrientationEvent?.requestPermission === 'function') addEventListener('pointerup', activerCap, { once: true }); /* iPhone : le premier geste dans l'appli autorise la boussole */
 $('#t-cap')?.addEventListener('click', activerCap);
 $('#t-etoiles')?.addEventListener('click', e => { if (CAP.h == null) { e.preventDefault(); activerCap(); } });
 const capTuile = () => { const t = $('#t-cap'); if (!t || t.innerHTML) return;
   t.innerHTML = `<svg class="cap-rose" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="cap-c"/>${[...Array(36)].map((_, i) => `<path d="M50 ${i % 9 ? 7 : 4}v${i % 9 ? 4 : 8}" transform="rotate(${i * 10} 50 50)" class="cap-t"/>`).join('')}
-    <g class="cap-soleil"><circle cx="50" cy="13" r="5.5"/></g><path d="M50 14 58 50 50 46 42 50z" class="cap-n"/><path d="M50 86 58 50 50 54 42 50z" class="cap-s"/><text x="50" y="30" class="cap-l">N</text></svg>
+    <path d="M50 14 58 50 50 46 42 50z" class="cap-n"/><path d="M50 86 58 50 50 54 42 50z" class="cap-s"/><text x="50" y="30" class="cap-l">N</text></svg>
     <span class="cap-v"><b class="cap-deg">—</b><small class="cap-card"></small></span>`; };
 capTuile();
-/* Partout, même sans capteur : soleil placé sur la rose à son azimut réel (boussole solaire), cap du GPS en mouvement, magnétomètre quand il existe */
-function soleilRose() {
-  const t = $('#t-cap'); if (!t) return; const L = P.LIEU || ['Toulouse', 43.6045, 1.444], s = P.hauteur(new Date(), L[1], L[2]), g = t.querySelector('.cap-soleil');
-  g.style.display = s.h > -3 ? '' : 'none'; g.setAttribute('transform', `rotate(${s.az.toFixed(1)} 50 50)`);
-  if (CAP.h == null || Date.now() - (CAP.t || 0) > 15e3) { /* sans cap mesuré : rose fixe, nord en haut, et la direction du soleil */
-    t.querySelector('.cap-rose').style.transform = 'rotate(0deg)'; t.classList.remove('actif'); t.classList.add('fixe');
-    t.querySelector('.cap-deg').textContent = s.h > -3 ? Math.round(s.az) + '°' : '—'; t.querySelector('.cap-card').textContent = s.h > -3 ? CARD[Math.round(s.az / 45) % 8] : '';
-    t.setAttribute('aria-label', s.h > -3 ? `Boussole : soleil à ${Math.round(s.az)}°` : 'Boussole'); }
-  else { t.classList.remove('fixe'); t.setAttribute('aria-label', 'Boussole : cap ' + Math.round(CAP.h) + '°'); }
-}
-soleilRose(); setInterval(soleilRose, 15e3);
+
 (async () => { try { if ((await navigator.permissions?.query({ name: 'geolocation' }))?.state !== 'granted') return;
   navigator.geolocation.watchPosition(p => { const c = p.coords; if (c.heading != null && !isNaN(c.heading) && (c.speed || 0) > .8) lireCap({ gps: c.heading }); }, () => {}, { enableHighAccuracy: true, maximumAge: 5e3 }); } catch (e) {} })();
 window.PolisBoussole = { CAP, lireCap, activerCap };
