@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'fr.mauktenieb.polis'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'fr.mauktenieb.polis'
+    minSdk 24
+    targetSdk 34
+    versionCode((System.getenv('POLIS_VERSION') ?: '1') as int)
+    versionName "1.${System.getenv('POLIS_VERSION') ?: '1'}"
+  }
+  signingConfigs {
+    release {
+      storeFile file(System.getenv('POLIS_CLE') ?: 'polis.p12')
+      storePassword System.getenv('POLIS_MDP')
+      keyAlias 'polis'
+      keyPassword System.getenv('POLIS_MDP')
+      storeType 'pkcs12'
+    }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }

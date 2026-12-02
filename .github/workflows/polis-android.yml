@@ -1,0 +1,46 @@
+name: Polis Android
+# Construit l'appli Android de Polis (vue web + capteur de rotation natif) et la publie :
+# https://github.com/MaukTenieb/mauktenieb.github.io/releases/latest/download/polis.apk
+# Clé de signature : fichier PKCS12 protégé par le secret POLIS_TP, gardé dans la publication « polis-cle »
+# (même clé à chaque version : les mises à jour s'installent par-dessus sans perte des données).
+on:
+  push:
+    branches: [main]
+    paths: ['polis-android/**', '.github/workflows/polis-android.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency: {group: polis-android, cancel-in-progress: false}
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1  # v4.4.4
+        with: {gradle-version: '8.7'}
+      - name: Icône
+        run: |
+          mkdir -p polis-android/app/src/main/res/mipmap
+          cp polis/icone-512.png polis-android/app/src/main/res/mipmap/ic_launcher.png
+      - name: Clé de signature
+        env: {GH_TOKEN: '${{ github.token }}', POLIS_MDP: '${{ secrets.POLIS_TP }}'}
+        run: |
+          cd polis-android
+          if ! gh release download polis-cle -p polis.p12 -R "$GITHUB_REPOSITORY" 2>/dev/null; then
+            keytool -genkeypair -storetype pkcs12 -keystore polis.p12 -alias polis -keyalg RSA -keysize 3072 -validity 20000 \
+              -storepass "$POLIS_MDP" -keypass "$POLIS_MDP" -dname "CN=Mauk Tenieb, O=Korhogo Studio, C=FR"
+            gh release create polis-cle polis.p12 -R "$GITHUB_REPOSITORY" --title "Polis : clé de signature (chiffrée)" --notes "Clé PKCS12 protégée par mot de passe, pour signer les versions de l'appli Android." --latest=false
+          fi
+      - name: Construction
+        env: {POLIS_MDP: '${{ secrets.POLIS_TP }}', POLIS_VERSION: '${{ github.run_number }}', POLIS_CLE: '${{ github.workspace }}/polis-android/polis.p12'}
+        run: cd polis-android && gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../polis.apk && ls -la ../polis.apk
+      - name: Publication
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release view polis-apk -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create polis-apk -R "$GITHUB_REPOSITORY" --title "Polis pour Android" --notes "Appli Android de Polis. Télécharger polis.apk, l'ouvrir et autoriser l'installation." --latest
+          gh release upload polis-apk polis.apk --clobber -R "$GITHUB_REPOSITORY"
+          gh release edit polis-apk -R "$GITHUB_REPOSITORY" --notes "Appli Android de Polis, version 1.${{ github.run_number }} ($(date -u +%F)). Télécharger polis.apk, l'ouvrir et autoriser l'installation." --latest

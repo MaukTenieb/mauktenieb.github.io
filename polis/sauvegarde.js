@@ -48,6 +48,7 @@ $('#sv-envoi').onclick = async () => {
   if (saisi) { garde('sv-k', saisi); $('#sv-mdp').value = ''; $('#sv-mdp-z').hidden = true; }
   const txt = await chiffrer(etat(), mdp), nom = `polis-${new Date().toISOString().slice(0, 10)}.polis.json`, f = new File([txt], nom, { type: 'application/json' });
   let fait = false;
+  if (window.PolisNatif) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); PolisNatif.partager(f.name, f.type || 'application/octet-stream', btoa(s)); fait = true;  }
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); fait = true; } } catch (e) { if (e.name === 'AbortError') return; }
   if (!fait) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
   garde('sv-ext', Date.now()); voyant(); $('#sv-ext').textContent = jd(Date.now()); msg('✓ ' + nom, true);

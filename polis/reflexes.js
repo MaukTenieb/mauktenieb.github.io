@@ -15,8 +15,12 @@ const autonome = () => matchMedia('(display-mode: standalone)').matches || navig
 let invite = null; const btnI = $('#installer');
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (btnI) btnI.hidden = false; });
 addEventListener('appinstalled', () => { if (btnI) btnI.hidden = true; invite = null; });
-/* bouton montré seulement quand le navigateur sait installer d'un tap (Chrome, Edge, Samsung) ; ailleurs, l'installation passe par le menu du navigateur */
+/* Android hors appli (Brave compris) : le bouton télécharge l'appli Android de Polis, qui lit elle-même la boussole du téléphone */
+const APK = 'https://github.com/MaukTenieb/mauktenieb.github.io/releases/latest/download/polis.apk';
+const androidWeb = /Android/i.test(navigator.userAgent) && !/PolisAndroid/.test(navigator.userAgent);
+if (btnI && androidWeb && !autonome()) { btnI.hidden = false; btnI.setAttribute('aria-label', 'Installer l\'appli Polis pour Android'); }
 btnI?.addEventListener('click', async () => { if (invite) { invite.prompt(); const r = await invite.userChoice; if (r.outcome === 'accepted') btnI.hidden = true; invite = null; }
+  else if (androidWeb) location.href = APK;
   else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) P.toast('Partager ⎋, puis « Sur l\'écran d\'accueil »');
   else P.toast('Menu ⋮, puis « Ajouter à l\'écran d\'accueil » ou « Installer l\'application »'); });
 const reseau = () => document.documentElement.classList.toggle('hors-ligne', !navigator.onLine);
@@ -59,10 +63,11 @@ function texte(r, titre) { const l = (r.it.legs || []).filter(g => g.mode !== 'W
 async function notifier(cle, r) {
   const ev = [...P.EV, ...P.EXT].find(e => cle.startsWith(e.id + '|')), t = texte(r, ev?.t);
   const o = { body: t.corps, tag: 'pars-' + cle, icon: 'icone-192.png', badge: 'icone-192.png', vibrate: [120, 60, 120], requireInteraction: true };
+  if (window.PolisNatif) { PolisNatif.notifier(t.titre, t.corps, o.tag); return; } /* appli Android : notification native */
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(t.titre, o); else new Notification(t.titre, o); } catch (e) {}
 }
 function verifier() {
-  if (!garde('notif-on') || Notification?.permission !== 'granted') return;
+  if (!garde('notif-on') || (!window.PolisNatif && window.Notification?.permission !== 'granted')) return;
   const vu = envoyes(), now = Date.now();
   for (const [cle, r] of P.TRAJETS) { if (cle.startsWith('libre|') || !r?.it) continue; const d = partir(r);
     if (now >= d - AVANT && now < d + 3e5 && !vu.has(cle + '@' + d)) { vu.add(cle + '@' + d); notifier(cle, r); } }
@@ -70,8 +75,9 @@ function verifier() {
 }
 setInterval(verifier, 3e4); document.addEventListener('visibilitychange', verifier);
 const cloche = $('#notif-btn');
-function etatCloche() { if (!cloche) return; const on = !!garde('notif-on') && window.Notification?.permission === 'granted'; cloche.setAttribute('aria-pressed', on); }
+function etatCloche() { if (!cloche) return; const on = !!garde('notif-on') && (!!window.PolisNatif || window.Notification?.permission === 'granted'); cloche.setAttribute('aria-pressed', on); }
 cloche?.addEventListener('click', async () => {
+  if (window.PolisNatif) { const on = !garde('notif-on'); garde('notif-on', on); if (on) PolisNatif.demanderNotifications(); etatCloche(); if (on) verifier(); return; }
   if (!('Notification' in window)) { P.toast('Notifications indisponibles sur ce navigateur'); return; }
   if (garde('notif-on') && Notification.permission === 'granted') { garde('notif-on', false); etatCloche(); return; }
   const p = await Notification.requestPermission(); garde('notif-on', p === 'granted'); etatCloche(); if (p === 'granted') verifier();
@@ -88,6 +94,7 @@ $('#pt-alarme')?.addEventListener('click', async () => {
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${s(t.titre)}`, 'TRIGGER:-PT10M', 'END:VALARM', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${s(t.titre)}`, 'TRIGGER:PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const f = new File([c], `partir-${hm(d).replace(':', 'h')}.ics`, { type: 'text/calendar' });
+  if (window.PolisNatif) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); PolisNatif.partager(f.name, f.type || 'application/octet-stream', btoa(s)); return;  }
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
 });

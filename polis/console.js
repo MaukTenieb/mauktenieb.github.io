@@ -484,6 +484,7 @@ $('#pt-img').onclick = async () => {
   x.fillStyle = '#16181d'; x.font = F(40, 700); x.fillText(`${h(i.endTime)}  ${r.dest.n}`.slice(0, 42), 64, y + 50);
   x.fillStyle = '#a2a6ad'; x.font = F(20); x.fillText('© Korhogo Studio', W - 220, H - 28);
   const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), f = new File([blob], 'trajet.png', { type: 'image/png' });
+  if (window.PolisNatif) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); PolisNatif.partager(f.name, f.type || 'application/octet-stream', btoa(s)); return;  }
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'trajet.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
 };
