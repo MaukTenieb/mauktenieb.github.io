@@ -19,6 +19,18 @@ const ZONES = {
   jambes: { n: 'Jambes', s: 'eh', f: '<rect x="36" y="132" width="22" height="74" rx="7"/><rect x="62" y="132" width="22" height="74" rx="7"/>' },
   pieds: { n: 'Pieds', s: 'eh', f: '<rect x="30" y="208" width="28" height="11" rx="5.5"/><rect x="62" y="208" width="28" height="11" rx="5.5"/>' },
 };
+/* Pantin féminin : mêmes zones, autre silhouette (taille marquée, hanches, épaules et membres plus fins) */
+const FEM = {
+  tete: '<circle cx="60" cy="22" r="14"/>',
+  cou: '<rect x="54.5" y="37" width="11" height="10" rx="3"/>',
+  torse: '<path d="M43 48h34a6 6 0 0 1 6 6c0 13-6 24-9 34l11 18H35l11-18c-3-10-9-21-9-34a6 6 0 0 1 6-6z"/>',
+  bras: '<rect x="22" y="51" width="11" height="56" rx="5.5"/><rect x="87" y="51" width="11" height="56" rx="5.5"/>',
+  mains: '<circle cx="27.5" cy="115" r="6"/><circle cx="92.5" cy="115" r="6"/>',
+  bassin: '<path d="M35 108h50l3 22H32z"/>',
+  jambes: '<path d="M34 132h24l-3 74h-14zM62 132h24l-6 74H65z"/>',
+  pieds: '<rect x="35" y="208" width="22" height="10" rx="5"/><rect x="63" y="208" width="22" height="10" rx="5"/>',
+};
+let corps = garde('inv-corps') || 'h';
 const POS = { tete: [82, 14], cou: [76, 44], torse: [60, 84], bras: [10, 78], mains: [10, 124], bassin: [60, 123], jambes: [100, 170], pieds: [100, 216] };
 const ACC = {
   lunettes: ['Lunettes', '<circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 13h4M3 12l-1-3M21 12l1-3"/>'],
@@ -97,7 +109,7 @@ function silhouette(d) {
   const z = d[mode] || {}, att = Object.entries(ZONES).filter(([, v]) => v.s.includes(mode === 'ete' ? 'e' : 'h'));
   const couv = att.filter(([k]) => (z[k] || []).length).length, pieces = Object.values(z).reduce((a, l) => a + l.length, 0);
   const svg = Object.entries(ZONES).map(([k, v]) => { const l = z[k] || [], att2 = v.s.includes(mode === 'ete' ? 'e' : 'h');
-    return `<g class="zo${l.length ? ' pris' : ''}${CONS === k ? ' conseil' : ''}${att2 ? '' : ' hors'}${choix === 'z:' + k ? ' sel' : ''}" data-z="${k}" role="button" tabindex="0" aria-label="${v.n} ${l.length}" style="--c:${esc(l[l.length - 1] || 'transparent')}">${v.f}</g>`; }).join('')
+    return `<g class="zo${l.length ? ' pris' : ''}${CONS === k ? ' conseil' : ''}${att2 ? '' : ' hors'}${choix === 'z:' + k ? ' sel' : ''}" data-z="${k}" role="button" tabindex="0" aria-label="${v.n} ${l.length}" style="--c:${esc(l[l.length - 1] || 'transparent')}">${corps === 'f' ? FEM[k] : v.f}</g>`; }).join('')
     + Object.entries(ZONES).map(([k]) => { const n = (z[k] || []).length; return n ? `<text class="zn" x="${POS[k][0]}" y="${POS[k][1]}">${n}</text>` : ''; }).join('');
   const cs = conseil(z, att.map(([k]) => k));
   return { svg, couv, att: att.length, pieces, coul: new Set(Object.values(z).flat()).size, tenues: cs.base, conseil: cs.best };
@@ -110,7 +122,7 @@ function dessiner() {
   if (mode !== 'eq') {
     const s = silhouette(d), pc = Math.round(100 * s.couv / s.att);
     h += `<div class="inv-corps"><svg viewBox="0 0 120 226" class="humain" role="group" aria-label="Silhouette">${s.svg}</svg>
-      <div class="inv-chiffres"><b class="inv-pc" aria-label="Corps couvert">${pc}<small>%</small></b><span class="inv-k inv-tn" aria-label="Tenues harmonieuses possibles">${ic('<path d="M12 4a2 2 0 1 1 2 2c-1 0-2 .8-2 2v1l9 6v2H3v-2l9-6"/>')}<b>${s.tenues}</b></span>${s.conseil ? `<button type="button" class="inv-k inv-sug" data-z="${s.conseil.k}" data-sugc="${s.conseil.c}" aria-label="Achat conseillé : ${ZONES[s.conseil.k].n}, ${NOMC[COUL.indexOf(s.conseil.c)]}${s.conseil.vide ? ', zone encore vide' : `, plus ${s.conseil.g} tenues`}">${ic('<path d="M12 5v14M5 12h14"/>', 2.4)}<i class="pa" style="background:${s.conseil.c}"></i>${s.conseil.vide ? ic('<path d="M4 12l5 5L20 6"/>') : `<b>+${s.conseil.g}</b>`}</button>` : ''}<span class="inv-k" aria-label="Zones couvertes">${ic('<path d="M4 12l5 5L20 6"/>')}${s.couv}/${s.att}</span><span class="inv-k" aria-label="Pièces">${ic('<path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/>')}${s.pieces}</span><span class="inv-k" aria-label="Couleurs">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>', 1.6)}${s.coul}</span>
+      <div class="inv-chiffres"><div class="seg inv-corps-c" role="group" aria-label="Pantin"><button type="button" data-corps="h" aria-pressed="${corps === 'h'}" aria-label="Pantin masculin">${ic('<circle cx="10" cy="14" r="6"/><path d="M14.5 9.5 21 3M15 3h6v6"/>')}</button><button type="button" data-corps="f" aria-pressed="${corps === 'f'}" aria-label="Pantin féminin">${ic('<circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/>')}</button></div><b class="inv-pc" aria-label="Corps couvert">${pc}<small>%</small></b><a class="inv-k inv-tn" href="https://en.wikipedia.org/wiki/Capsule_wardrobe" target="_blank" rel="noopener noreferrer" aria-label="Tenues possibles selon la garde-robe capsule de Susie Faux, Donna Karan et Courtney Carver">${ic('<path d="M12 4a2 2 0 1 1 2 2c-1 0-2 .8-2 2v1l9 6v2H3v-2l9-6"/>')}<b>${s.tenues}</b><small class="inv-capsule">Faux · Karan · Carver</small></a>${s.conseil ? `<button type="button" class="inv-k inv-sug" data-z="${s.conseil.k}" data-sugc="${s.conseil.c}" aria-label="Achat conseillé : ${ZONES[s.conseil.k].n}, ${NOMC[COUL.indexOf(s.conseil.c)]}${s.conseil.vide ? ', zone encore vide' : `, plus ${s.conseil.g} tenues`}">${ic('<path d="M12 5v14M5 12h14"/>', 2.4)}<i class="pa" style="background:${s.conseil.c}"></i>${s.conseil.vide ? ic('<path d="M4 12l5 5L20 6"/>') : `<b>+${s.conseil.g}</b>`}</button>` : ''}<span class="inv-k" aria-label="Zones couvertes">${ic('<path d="M4 12l5 5L20 6"/>')}${s.couv}/${s.att}</span><span class="inv-k" aria-label="Pièces">${ic('<path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/>')}${s.pieces}</span><span class="inv-k" aria-label="Couleurs">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>', 1.6)}${s.coul}</span>
       <div class="jauge" aria-hidden="true"><i style="width:${pc}%"></i></div></div></div>
       <div class="inv-acc" role="group" aria-label="Accessoires">${Object.entries(ACC).map(([k, [n, p]]) => { const l = liste(d, 'acc', k);
         return `<button class="it${l.length ? ' pris' : ''}${choix === 'a:' + k ? ' sel' : ''}" data-a="${k}" aria-label="${n} ${l.length}">${ic(p)}<b>${l.length || ''}</b><span class="it-c">${pastilles(l.slice(-4))}</span></button>`; }).join('')}</div>`;
@@ -130,6 +142,7 @@ function dessiner() {
 function choisir(c) { choix = choix === c ? null : c; dessiner(); $('#inv .palette')?.scrollIntoView({ block: 'nearest' }); }
 $('#inv-mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; garde('inv-mode', mode); choix = null; dessiner(); };
 $('#inv').addEventListener('click', e => {
+  const cb = e.target.closest('[data-corps]'); if (cb) { corps = cb.dataset.corps; garde('inv-corps', corps); dessiner(); return; }
   const t = e.target.closest('[data-z],[data-a],[data-e],[data-add],[data-sup],[data-moins],[data-zero]'); if (!t) return;
   if (t.dataset.z) return choisir('z:' + t.dataset.z); if (t.dataset.a) return choisir('a:' + t.dataset.a); if (t.dataset.e) return choisir('e:' + t.dataset.e);
   const [g, k] = choix.split(':'), gr = g === 'z' ? mode : g === 'a' ? 'acc' : 'eq';

@@ -616,3 +616,5 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 .db-pi{-webkit-line-clamp:9;line-clamp:9;aspect-ratio:auto;min-height:9.5rem;max-height:14rem}
 .pi.long{grid-column:1/-1}
 .notes{grid-auto-flow:row dense}
+.inv-corps-c{margin-bottom:4px}.inv-corps-c button{min-width:40px;min-height:36px}.inv-corps-c svg{width:18px;height:18px}
+a.inv-tn{color:inherit;text-decoration:none;flex-wrap:wrap}.inv-capsule{flex-basis:100%;font-size:11px;color:var(--mute);font-weight:400;letter-spacing:.02em}
