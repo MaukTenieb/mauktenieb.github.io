@@ -110,7 +110,7 @@ let NOTES = garde('notes') || [], couleur = 'jaune';
 const sauver = () => garde('notes', NOTES);
 $('#pi-c').innerHTML = COUL.map(([c, n]) => `<button type="button" class="pastille c-${c}" data-c="${c}" role="radio" aria-checked="${c === couleur}" aria-label="${n}"></button>`).join('');
 $('#pi-c').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; couleur = b.dataset.c; $('#pi-c').querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-checked', x === b)); };
-const carte = n => `<article class="pi c-${esc(n.c)}" data-n="${esc(n.id)}">
+const carte = n => `<article class="pi c-${esc(n.c)}${(n.t || '').length > 140 ? ' long' : ''}" data-n="${esc(n.id)}">
   <div class="n-t" tabindex="0" role="button" aria-label="Modifier la note">${esc(n.t)}</div>
   <div class="n-act"><button class="n-pin" aria-pressed="${!!n.pin}" aria-label="${n.pin ? 'Désépingler' : 'Épingler'}">${I('<path d="M9 3h6l-1 6 4 3H6l4-3zM12 12v9"/>')}</button>
   <button class="n-c" aria-label="Changer la couleur">${I('<circle cx="12" cy="12" r="8"/>')}</button>
