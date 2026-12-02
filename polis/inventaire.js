@@ -103,17 +103,17 @@ function dessiner() {
   }
   // palette de l'emplacement choisi
   if (choix) { const [g, k] = choix.split(':'), gr = g === 'z' ? mode : g === 'a' ? 'acc' : 'eq', l = liste(d, gr, k);
-    h += `<div class="palette" role="group" aria-label="Ajouter un achat"><div class="pal-l">${l.map((c, i) => `<button class="pa" style="background:${esc(c)}" data-sup="${i}" aria-label="Retirer ${NOMC[COUL.indexOf(c)] || ''}"></button>`).join('')}</div>
+    h += `<div class="palette" role="group" aria-label="Ajouter un achat"><div class="pal-n"><b class="pal-c0" aria-label="Achats">${l.length}</b><button class="ico" data-moins="1" aria-label="Retirer le dernier achat"${l.length ? '' : ' disabled'}>${ic('<path d="M6 12h12"/>', 2.4)}</button><button class="ico pal-zero" data-zero="1" aria-label="Remettre à zéro"${l.length ? '' : ' disabled'}>0</button></div><div class="pal-l">${l.map((c, i) => `<button class="pa" style="background:${esc(c)}" data-sup="${i}" aria-label="Retirer ${NOMC[COUL.indexOf(c)] || ''}"></button>`).join('')}</div>
       <div class="pal-c">${COUL.map((c, i) => `<button class="pa" style="background:${c}" data-add="${c}" aria-label="Ajouter ${NOMC[i]}">${ic('<path d="M12 7v10M7 12h10"/>', 2.4)}</button>`).join('')}</div></div>`; }
   z.innerHTML = h;
 }
 function choisir(c) { choix = choix === c ? null : c; dessiner(); $('#inv .palette')?.scrollIntoView({ block: 'nearest' }); }
 $('#inv-mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; garde('inv-mode', mode); choix = null; dessiner(); };
 $('#inv').addEventListener('click', e => {
-  const t = e.target.closest('[data-z],[data-a],[data-e],[data-add],[data-sup]'); if (!t) return;
+  const t = e.target.closest('[data-z],[data-a],[data-e],[data-add],[data-sup],[data-moins],[data-zero]'); if (!t) return;
   if (t.dataset.z) return choisir('z:' + t.dataset.z); if (t.dataset.a) return choisir('a:' + t.dataset.a); if (t.dataset.e) return choisir('e:' + t.dataset.e);
   const [g, k] = choix.split(':'), gr = g === 'z' ? mode : g === 'a' ? 'acc' : 'eq';
-  sauver(d => { d[gr] = d[gr] || {}; const l = d[gr][k] = d[gr][k] || []; if (t.dataset.add) l.push(t.dataset.add); else l.splice(+t.dataset.sup, 1); if (!l.length) delete d[gr][k]; });
+  sauver(d => { d[gr] = d[gr] || {}; const l = d[gr][k] = d[gr][k] || []; if (t.dataset.add) l.push(t.dataset.add); else if (t.dataset.moins) l.pop(); else if (t.dataset.zero) l.length = 0; else l.splice(+t.dataset.sup, 1); if (!l.length) delete d[gr][k]; });
   navigator.vibrate?.(12);
 });
 $('#inv').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.z) { e.preventDefault(); choisir('z:' + e.target.dataset.z); } });

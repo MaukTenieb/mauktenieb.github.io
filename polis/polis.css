@@ -572,3 +572,16 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 @keyframes ik-tour{from{background-position:0% 0}to{background-position:100% 0}}
 .nav-ik:hover #ik-tour{transform:translate(-50%,-3px)}
 @media (prefers-reduced-motion:reduce){.nav-ik #ik-tour{animation:none}}
+.pal-n{display:flex;align-items:center;gap:8px}.pal-c0{font-size:24px;min-width:1.6em;font-variant-numeric:tabular-nums}
+.pal-n .ico{width:40px;height:40px}.pal-zero{font-weight:700;font-size:17px}.pal-n .ico:disabled{opacity:.35}
+/* Boussole */
+.db-cap{display:flex;align-items:center;gap:14px;border:0;background:none;color:inherit;cursor:pointer;text-align:left;padding:8px 0}
+.cap-rose{width:84px;height:84px;flex:none;transition:transform .25s linear}
+.cap-c{fill:var(--soft);stroke:var(--line);stroke-width:2}.cap-t{stroke:var(--mute);stroke-width:1.4}
+.cap-n{fill:var(--brique)}.cap-s{fill:var(--mute)}.cap-l{font:700 11px var(--police,system-ui);fill:var(--brique);text-anchor:middle}
+.cap-v{display:flex;flex-direction:column}.cap-deg{font-size:30px;font-variant-numeric:tabular-nums;line-height:1}.cap-card{font-weight:700;color:var(--garonne);font-size:16px}
+.db-cap:not(.actif) .cap-rose{opacity:.55}
+#t-etoiles svg,#etoiles svg{transition:transform .25s linear}
+@media (prefers-reduced-motion:reduce){.cap-rose,#t-etoiles svg,#etoiles svg{transition:none}}
+#t-etoiles,#etoiles{position:relative}
+#t-etoiles:not([hidden])::before,#etoiles:not([hidden])::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid var(--brique);z-index:1}

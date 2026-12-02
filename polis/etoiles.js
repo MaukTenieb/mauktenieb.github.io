@@ -33,6 +33,7 @@ async function dessiner() {
   if (tuile) tuile.hidden = !nuit; if (zone) zone.hidden = !nuit;
   if (!nuit || !(await charger())) return;
   if (tuile && !$('#console').hidden) tuile.innerHTML = ciel(t, L[1], L[2], 120, 1.0);
+  if (window.PolisBoussole) requestAnimationFrame(() => PolisBoussole.CAP.h != null && (document.querySelectorAll('#t-etoiles svg, #etoiles svg').forEach(z => z.style.transform = `rotate(${PolisBoussole.CAP.h}deg)`)));
   if (zone && !$('#meteo').hidden) zone.innerHTML = ciel(t, L[1], L[2], 240, 1.9) + `<p class="note">${esc(L[0])} · Hipparcos · <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> (BSD)</p>`;
 }
 addEventListener('polis-vue', e => { if (e.detail === 'console' || e.detail === 'meteo') dessiner(); });
@@ -105,5 +106,32 @@ cv?.addEventListener('pointermove', e => { if (!V.glisse || V.o) return; const k
 cv?.addEventListener('pointerup', () => { V.glisse = null; });
 cv?.addEventListener('wheel', e => { e.preventDefault(); V.fov = Math.max(25, Math.min(110, V.fov * (e.deltaY > 0 ? 1.08 : .93))); }, { passive: false });
 window.PolisViseur = { ouvrirViseur, V };
+/* ---------- Boussole : cap du téléphone, tuile du tableau de bord, hémisphère qui tourne ---------- */
+const CAP = { h: null, raf: 0 };
+const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+function lireCap(e) {
+  let h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? 360 - e.alpha : null;
+  if (h == null) return; h = (h + (screen.orientation?.angle || 0) + 360) % 360;
+  CAP.h = CAP.h == null ? h : (CAP.h + ((((h - CAP.h) % 360) + 540) % 360 - 180) * .2 + 360) % 360;
+  if (!CAP.raf) CAP.raf = requestAnimationFrame(appliquerCap);
+}
+function appliquerCap() {
+  CAP.raf = 0; const h = CAP.h; if (h == null) return;
+  const t = $('#t-cap'); if (t) { t.querySelector('.cap-rose').style.transform = `rotate(${-h}deg)`; t.querySelector('.cap-deg').textContent = Math.round(h) + '°'; t.querySelector('.cap-card').textContent = CARD[Math.round(h / 45) % 8]; t.classList.add('actif'); }
+  for (const z of document.querySelectorAll('#t-etoiles svg, #etoiles svg')) z.style.transform = `rotate(${h}deg)`; /* la direction regardée passe en haut */
+  for (const z of document.querySelectorAll('.cap-haut')) z.textContent = CARD[Math.round(h / 45) % 8] + ' ' + Math.round(h) + '°';
+}
+/* écoute toujours ; iOS n'envoie les mesures qu'après l'autorisation donnée par un tap sur la boussole */
+addEventListener('deviceorientationabsolute', lireCap); addEventListener('deviceorientation', lireCap);
+async function activerCap() { try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+$('#t-cap')?.addEventListener('click', activerCap);
+$('#t-etoiles')?.addEventListener('click', e => { if (CAP.h == null) { e.preventDefault(); activerCap(); } });
+const capTuile = () => { const t = $('#t-cap'); if (!t || t.innerHTML) return;
+  t.innerHTML = `<svg class="cap-rose" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="cap-c"/>${[...Array(36)].map((_, i) => `<path d="M50 ${i % 9 ? 7 : 4}v${i % 9 ? 4 : 8}" transform="rotate(${i * 10} 50 50)" class="cap-t"/>`).join('')}
+    <path d="M50 14 58 50 50 46 42 50z" class="cap-n"/><path d="M50 86 58 50 50 54 42 50z" class="cap-s"/><text x="50" y="30" class="cap-l">N</text></svg>
+    <span class="cap-v"><b class="cap-deg">—</b><small class="cap-card"></small></span>`; };
+capTuile();
+window.PolisBoussole = { CAP, lireCap, activerCap };
+
 
 }
