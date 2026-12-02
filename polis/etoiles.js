@@ -33,7 +33,7 @@ async function dessiner() {
   if (tuile) tuile.hidden = !nuit; if (zone) zone.hidden = !nuit;
   if (!nuit || !(await charger())) return;
   if (tuile && !$('#console').hidden) tuile.innerHTML = ciel(t, L[1], L[2], 120, 1.0);
-  if (window.PolisBoussole) requestAnimationFrame(() => PolisBoussole.CAP.h != null && (document.querySelectorAll('#t-etoiles svg, #etoiles svg').forEach(z => z.style.transform = `rotate(${PolisBoussole.CAP.h}deg)`)));
+  if (window.PolisBoussole) requestAnimationFrame(() => PolisBoussole.CAP.h != null && (document.querySelectorAll('#t-etoiles svg, #etoiles svg').forEach(z => { z.style.transform = `rotate(${PolisBoussole.CAP.h + 180}deg)`; z.style.setProperty('--rot', `${PolisBoussole.CAP.h + 180}deg`); })));
   if (zone && !$('#meteo').hidden) zone.innerHTML = ciel(t, L[1], L[2], 240, 1.9) + `<p class="note">${esc(L[0])} · Hipparcos · <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> (BSD)</p>`;
 }
 addEventListener('polis-vue', e => { if (e.detail === 'console' || e.detail === 'meteo') dessiner(); });
@@ -118,12 +118,23 @@ function lireCap(e) {
 function appliquerCap() {
   CAP.raf = 0; const h = CAP.h; if (h == null) return;
   const t = $('#t-cap'); if (t) { t.querySelector('.cap-rose').style.transform = `rotate(${-h}deg)`; t.querySelector('.cap-deg').textContent = Math.round(h) + '°'; t.querySelector('.cap-card').textContent = CARD[Math.round(h / 45) % 8]; t.classList.add('actif'); }
-  for (const z of document.querySelectorAll('#t-etoiles svg, #etoiles svg')) z.style.transform = `rotate(${h}deg)`; /* la direction regardée passe en haut */
+  for (const z of document.querySelectorAll('#t-etoiles svg, #etoiles svg')) { z.style.transform = `rotate(${h + 180}deg)`; z.style.setProperty('--rot', `${h + 180}deg`); } /* convention du planisphère : l'horizon que tu regardes passe en bas, la gauche reste ta gauche */
   for (const z of document.querySelectorAll('.cap-haut')) z.textContent = CARD[Math.round(h / 45) % 8] + ' ' + Math.round(h) + '°';
 }
 /* écoute toujours ; iOS n'envoie les mesures qu'après l'autorisation donnée par un tap sur la boussole */
 addEventListener('deviceorientationabsolute', lireCap); addEventListener('deviceorientation', lireCap);
-async function activerCap() { try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+let capteurAbs = null;
+async function activerCap() {
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  /* repli : capteur d'orientation absolue (Chrome, Brave, Samsung sur Android) si l'événement d'orientation reste muet */
+  setTimeout(() => { if (CAP.h != null || capteurAbs || !('AbsoluteOrientationSensor' in window)) return;
+    try { capteurAbs = new AbsoluteOrientationSensor({ frequency: 20, referenceFrame: 'screen' });
+      capteurAbs.addEventListener('reading', () => { const [x, y, z, w] = capteurAbs.quaternion, a = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)) / R;
+        lireCap({ alpha: (a + (screen.orientation?.angle || 0) + 360) % 360, absolute: true, type: 'deviceorientationabsolute' }); });
+      capteurAbs.addEventListener('error', () => { capteurAbs = null; $('#t-cap')?.classList.add('muet'); });
+      capteurAbs.start(); } catch (e) { $('#t-cap')?.classList.add('muet'); } }, 1200);
+}
+activerCap();
 $('#t-cap')?.addEventListener('click', activerCap);
 $('#t-etoiles')?.addEventListener('click', e => { if (CAP.h == null) { e.preventDefault(); activerCap(); } });
 const capTuile = () => { const t = $('#t-cap'); if (!t || t.innerHTML) return;
