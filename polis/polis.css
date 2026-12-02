@@ -599,3 +599,12 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 .c-n,.c-p{transform-box:fill-box;transform-origin:center;transform:rotate(calc(-1 * var(--rot, 0deg)));transition:transform .25s linear}
 .installer{margin-left:auto;width:36px;height:36px;min-width:36px;min-height:36px;color:var(--brique);border-color:currentColor}
 .installer[hidden]{display:none}
+/* Post-its au format carré, comme le papier */
+.notes{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(9.5rem,100%),1fr));gap:12px}
+.pi{margin:0;aspect-ratio:1;min-height:9.5rem;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding:14px 14px 4px}
+.pi .n-t{overflow:auto;line-height:1.35;font-size:17px}
+.pi:nth-child(3n+1){rotate:-.6deg}.pi:nth-child(3n+2){rotate:.5deg}
+.pi-f textarea{min-height:9rem}
+.db-n{display:flex;flex-wrap:wrap;gap:10px}
+.db-pi{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;line-clamp:6;white-space:pre-wrap;overflow:hidden;text-overflow:clip;width:9.5rem;max-width:calc(50% - 5px);aspect-ratio:1;padding:10px;font-size:14px;line-height:1.3;border-radius:4px;box-shadow:0 2px 5px #0002;overflow-wrap:anywhere}
+@media(max-width:340px){.db-pi{max-width:100%;width:100%}}

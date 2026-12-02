@@ -116,11 +116,11 @@ const carte = n => `<article class="pi c-${esc(n.c)}" data-n="${esc(n.id)}">
   <button class="n-c" aria-label="Changer la couleur">${I('<circle cx="12" cy="12" r="8"/>')}</button>
   <button class="n-sup" aria-label="Supprimer">${I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>')}</button></div></article>`;
 function notes() {
-  const q = P.sansAccent($('#pi-q').value.trim()), tri = (a, b) => (b.pin - a.pin) || b.ts - a.ts;
+  const q = P.sansAccent($('#pi-q').value.trim()), tri = (a, b) => (!!b.pin - !!a.pin) || (b.ts || 0) - (a.ts || 0);
   const l = NOTES.filter(n => !q || P.sansAccent(n.t).includes(q)).sort(tri);
-  $('#notes').innerHTML = l.map(carte).join('') || `<p class="vide">${q ? 'Zéro note pour cette recherche.' : 'Tableau vierge : écris ta première note.'}</p>`;
+  $('#notes').innerHTML = l.map(carte).join('') || `<p class="vide" aria-label="${q ? 'Zéro note pour cette recherche' : 'Tableau vierge'}">${I(q ? '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>' : '<path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/>')}</p>`;
   const p = NOTES.filter(n => n.pin).sort(tri);
-  $('#notes-pin').innerHTML = p.slice(0, 6).map(n => `<span class="db-pi c-${esc(n.c)}">${esc(n.t.split('\n')[0])}</span>`).join('');
+  $('#notes-pin').innerHTML = p.slice(0, 6).map(n => `<span class="db-pi c-${esc(n.c)}">${esc(n.t)}</span>`).join('');
   $('#notes-pin').hidden = !p.length;
 }
 $('#pi-f').onsubmit = e => { e.preventDefault(); const t = $('#pi-t').value.trim(); if (!t) return; NOTES.push({ id: Date.now().toString(36), t, c: couleur, pin: false, ts: Date.now() }); sauver(); $('#pi-t').value = ''; notes(); };
