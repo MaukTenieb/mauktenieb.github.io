@@ -585,3 +585,9 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 @media (prefers-reduced-motion:reduce){.cap-rose,#t-etoiles svg,#etoiles svg{transition:none}}
 #t-etoiles,#etoiles{position:relative}
 #t-etoiles:not([hidden])::before,#etoiles:not([hidden])::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid var(--brique);z-index:1}
+.inv-tn b{font-size:20px}
+.inv-sug{border:1.5px dashed var(--garonne);border-radius:999px;padding:4px 10px;background:none;color:var(--ink);cursor:pointer;gap:5px}
+.inv-sug .pa{width:14px;height:14px;border-radius:50%;outline:1px solid var(--line);display:inline-block}
+.inv-sug small{color:var(--mute);font-weight:400}.inv-sug b{color:var(--garonne)}
+.zo.conseil:not(.sel){stroke:var(--garonne);stroke-width:2.4;animation:conseil 1.6s ease-in-out infinite}
+@keyframes conseil{50%{stroke-opacity:.35}}@media (prefers-reduced-motion:reduce){.zo.conseil{animation:none}}
