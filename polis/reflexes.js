@@ -15,7 +15,7 @@ const autonome = () => matchMedia('(display-mode: standalone)').matches || navig
 let invite = null; const btnI = $('#installer');
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (btnI) btnI.hidden = false; });
 addEventListener('appinstalled', () => { if (btnI) btnI.hidden = true; invite = null; });
-if (btnI && !autonome()) btnI.hidden = false; /* toujours visible hors appli installée : invite native si le navigateur la propose, sinon le geste du menu */
+/* bouton montré seulement quand le navigateur sait installer d'un tap (Chrome, Edge, Samsung) ; ailleurs, l'installation passe par le menu du navigateur */
 btnI?.addEventListener('click', async () => { if (invite) { invite.prompt(); const r = await invite.userChoice; if (r.outcome === 'accepted') btnI.hidden = true; invite = null; }
   else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) P.toast('Partager ⎋, puis « Sur l\'écran d\'accueil »');
   else P.toast('Menu ⋮, puis « Ajouter à l\'écran d\'accueil » ou « Installer l\'application »'); });
