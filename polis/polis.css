@@ -565,3 +565,10 @@ html.hors-ligne header{border-bottom-style:dashed;border-bottom-color:var(--mute
 .viseur-barre .ico{pointer-events:auto;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
 #etoiles-z{position:relative}#etoiles-z .viseur-btn{position:absolute;right:0;top:0;z-index:1}
 #etoiles[hidden]~*,#etoiles-z:has(#etoiles[hidden]) .viseur-btn{display:none}
+#sv-mdp-z[hidden]{display:none}
+/* Figurine qui tourne lentement : 90 vues, un tour en 24 s */
+.nav-ik #ik-tour{position:absolute;bottom:3px;left:50%;height:calc(100% + 14px);transform:translateX(-50%);background-repeat:no-repeat;background-size:9000% 100%;filter:drop-shadow(0 2px 1.5px rgb(0 0 0/.28)) drop-shadow(0 0 .5px rgb(0 0 0/.35));animation:ik-tour 24s steps(90,jump-none) infinite;pointer-events:none}
+.nav-ik img.tourne{visibility:hidden}
+@keyframes ik-tour{from{background-position:0% 0}to{background-position:100% 0}}
+.nav-ik:hover #ik-tour{transform:translate(-50%,-3px)}
+@media (prefers-reduced-motion:reduce){.nav-ik #ik-tour{animation:none}}

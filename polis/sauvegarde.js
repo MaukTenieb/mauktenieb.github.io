@@ -36,13 +36,16 @@ async function ouvrir() {
   $('#sv-ext').textContent = ext ? jd(ext) : '—';
   $('#sv-pers').dataset.ok = String(!!(await navigator.storage?.persisted?.()));
   $('#sv-l').innerHTML = l.map(x => `<li><span>${esc(jd(x.t))}</span><small>${x.n}</small><button type="button" class="ico" data-t="${x.t}" aria-label="Restaurer l'instantané du ${esc(jd(x.t))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></li>`).join('');
-  $('#sv-msg').textContent = ''; dlg.showModal();
+  $('#sv-msg').textContent = ''; $('#sv-mdp-z').hidden = true; dlg.showModal();
 }
 const msg = (t, ok) => { const z = $('#sv-msg'); z.textContent = t; z.dataset.ok = ok ? '1' : '0'; };
 $('#sv-btn').onclick = ouvrir;
 $('#sv-fermer').onclick = () => dlg.close();
 $('#sv-envoi').onclick = async () => {
-  const mdp = $('#sv-mdp').value; if (mdp.length < 8) { msg('⚠ 8+', false); $('#sv-mdp').focus(); return; }
+  /* le mot de passe ne sert qu'à chiffrer la copie : demandé une seule fois, puis gardé sur ce téléphone */
+  const saisi = $('#sv-mdp').value, mdp = saisi || garde('sv-k') || '';
+  if (mdp.length < 8) { $('#sv-mdp-z').hidden = false; msg('', true); $('#sv-mdp').focus(); return; }
+  if (saisi) { garde('sv-k', saisi); $('#sv-mdp').value = ''; $('#sv-mdp-z').hidden = true; }
   const txt = await chiffrer(etat(), mdp), nom = `polis-${new Date().toISOString().slice(0, 10)}.polis.json`, f = new File([txt], nom, { type: 'application/json' });
   let fait = false;
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); fait = true; } } catch (e) { if (e.name === 'AbortError') return; }
@@ -50,8 +53,8 @@ $('#sv-envoi').onclick = async () => {
   garde('sv-ext', Date.now()); voyant(); $('#sv-ext').textContent = jd(Date.now()); msg('✓ ' + nom, true);
 };
 $('#sv-imp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const o = await dechiffrer(await f.text(), $('#sv-mdp').value); await instantane(true); restaurer(o); }
-  catch (x) { msg('⚠ ' + (x.name === 'OperationError' ? '••••' : f.name), false); $('#sv-mdp').focus(); } };
+  try { const o = await dechiffrer(await f.text(), $('#sv-mdp').value || garde('sv-k') || ''); await instantane(true); restaurer(o); }
+  catch (x) { $('#sv-mdp-z').hidden = false; msg(x.name === 'OperationError' ? '' : '⚠ ' + f.name, false); $('#sv-mdp').focus(); } };
 $('#sv-l').onclick = async e => { const b = e.target.closest('[data-t]'); if (!b) return; const x = (await liste()).find(y => y.t === +b.dataset.t); if (!x) return; await instantane(true); restaurer(x.o); };
 
 navigator.storage?.persist?.().catch(() => {});

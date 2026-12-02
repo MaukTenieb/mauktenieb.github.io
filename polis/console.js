@@ -27,7 +27,12 @@ soljour();
 
 /* ---------- Insert Koin : une figure de la Fauna à chaque ouverture ---------- */
 { const F = ['aube', 'auvergne', 'c7h5n3o6', 'cadaver_synod', 'croisiere_noire', 'dogxim', 'grand_colonel', 'hatra_loves', 'honey_buzzard', 'maiden_call', 'malika', 'naphta', 'plague_of_justinian', 'poisoned_well', 'silent_pact', 'truce', 'tsui_pen', 'unkle_maukie'];
-  const tire = () => { const k = F[Math.floor(Math.random() * F.length)].replace(/_/g, ''), im = $('#ik-fig'); im.classList.remove('vu'); im.onload = () => im.classList.add('vu'); im.src = `fig/${k}.webp`; };
+  const tire = () => { const k = F[Math.floor(Math.random() * F.length)].replace(/_/g, ''), im = $('#ik-fig'); im.classList.remove('vu', 'tourne'); $('#ik-tour')?.remove();
+    im.onload = () => { im.classList.add('vu');
+      /* rotation lente : bande de 90 vues (une tous les 4°), chargée après l'image fixe */
+      const t = new Image(); t.onload = () => { if (!im.src.endsWith(`fig/${k}.webp`)) return; const d = document.createElement('i'); d.id = 'ik-tour'; d.setAttribute('aria-hidden', 'true');
+        d.style.backgroundImage = `url(fig/tour-${k}.webp)`; d.style.aspectRatio = `${t.naturalWidth / 90} / ${t.naturalHeight}`; im.after(d); im.classList.add('tourne'); }; t.src = `fig/tour-${k}.webp`; };
+    im.src = `fig/${k}.webp`; };
   tire(); document.addEventListener('visibilitychange', () => { if (!document.hidden) tire(); }); }
 
 /* ---------- Planning ---------- */
