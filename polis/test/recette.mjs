@@ -142,7 +142,11 @@ await cas("hors-ligne", async (p, m) => {
   await p.context().setOffline(true); await p.reload(); await p.waitForTimeout(2000);
   m.boutons = await p.locator("nav button").count(); m.classe = await p.evaluate(() => document.documentElement.className);
   m.figurine = await p.evaluate(() => document.querySelector("#ik-fig")?.naturalWidth || 0);
+  await p.goto(SITE + "#bons").catch(() => {}); await p.waitForSelector(".bp", { timeout: 15000 }).catch(() => {}); m.bons_plans_hors_ligne = await p.locator(".bp").count();
+  await p.goto(SITE + "#transports").catch(() => {}); await p.waitForTimeout(3000); m.statut_hors_ligne = (await p.textContent("#statut").catch(() => "")).trim().slice(0, 80);
+  m.manifeste = await p.evaluate(async () => { try { const r = await fetch("manifest.webmanifest"); const j = await r.json(); return [j.name, j.display, j.icons.length, j.shortcuts.length]; } catch (e) { return String(e); } });
   await p.context().setOffline(false);
+  if (!m.bons_plans_hors_ligne) throw new Error("bons plans absents hors ligne");
   if (m.boutons < 8 || !/hors-ligne/.test(m.classe)) throw new Error("appli indisponible hors ligne : " + JSON.stringify(m));
 }, [390, 844], "light");
 

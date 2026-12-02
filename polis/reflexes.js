@@ -5,7 +5,19 @@ const { $, esc, garde, hm } = window.P;
 const svg = (p, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
 
 /* ---------- Hors ligne ---------- */
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) addEventListener('load', async () => { try { await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+  /* appli installée : mise à jour des données en arrière-plan, même fermée (Chrome, Brave, Edge, Samsung) */
+  try { if (reg.periodicSync && (await navigator.permissions.query({ name: 'periodic-background-sync' })).state === 'granted') await reg.periodicSync.register('polis-maj', { minInterval: 36e5 }); } catch (e) {}
+  addEventListener('online', () => { reg.active?.postMessage('rafraichir'); reg.sync?.register('polis-maj').catch(() => {}); });
+} catch (e) {} });
+/* installation : bouton visible tant que Polis n'est pas installée */
+const autonome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let invite = null; const btnI = $('#installer');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (btnI) btnI.hidden = false; });
+addEventListener('appinstalled', () => { if (btnI) btnI.hidden = true; invite = null; });
+if (btnI && !autonome() && /iphone|ipad|ipod/i.test(navigator.userAgent)) btnI.hidden = false;
+btnI?.addEventListener('click', async () => { if (invite) { invite.prompt(); const r = await invite.userChoice; if (r.outcome === 'accepted') btnI.hidden = true; invite = null; }
+  else P.toast('Partager ⎋, puis « Sur l\'écran d\'accueil »'); });
 const reseau = () => document.documentElement.classList.toggle('hors-ligne', !navigator.onLine);
 addEventListener('online', reseau); addEventListener('offline', reseau); reseau();
 
