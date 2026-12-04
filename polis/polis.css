@@ -738,3 +738,11 @@ button.duo-w:disabled{cursor:default}
 #duo[hidden],#avoir[hidden],#vie[hidden]{display:none}
 .vie-od .vie-g{grid-template-columns:6.4em minmax(0,1fr) 2.8em;gap:6px}
 #vie .seg{order:0}
+.duo-regle{flex:1 1 100%}.duo-regle summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:44px;height:36px;border:1px solid var(--line);border-radius:8px}
+.duo-regle summary::-webkit-details-marker{display:none}.duo-regle summary svg{width:22px;height:22px}
+.duo-regle[open] summary{background:var(--soft)}.duo-regle p{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--k,var(--garonne));background:var(--soft);border-radius:0 8px 8px 0;font-size:16px;line-height:1.5}
+.duo-note.ok{border-left:4px solid var(--garonne);padding-left:10px}.duo-note.ko{border-left:4px solid var(--brique);padding-left:10px}
+.duo-w.indice{animation:duo-indice 1.2s ease-in-out infinite;outline:2px dashed var(--k,var(--garonne));outline-offset:1px}
+@keyframes duo-indice{50%{background:color-mix(in srgb,var(--garonne) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.duo-w.indice{animation:none}}
+.duo-suite:not(:empty){position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 16px -12px rgb(0 0 0/.35)}

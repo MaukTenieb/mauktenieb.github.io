@@ -224,15 +224,16 @@ await cas("onglets", async (p, m) => {
 // 9. DuoRhogo : phrase du jour, décorticage, fiche dans les Post-its
 for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
   await cas("duorhogo", async (p, m) => {
-    await p.goto(SITE + "#duo"); await p.waitForSelector("#duo-ph .duo-w", { timeout: 15000 });
-    m.phrase = (await p.textContent("#duo-ph")).trim().slice(0, 90); m.voix_hongroise = await p.evaluate(() => !document.querySelector("#duo-dire").hidden);
-    for (let i = 0; i < 90 && !(await p.$("#duo-re")); i++) {
+    await p.goto(SITE + "#duo"); await p.waitForSelector("#duo-ph .duo-w, #duo-ph .duo-hu", { timeout: 15000 });
+    m.revision = await p.locator("#duo-q", { hasText: "Révision" }).count(); m.voix_hongroise = await p.evaluate(() => !document.querySelector("#duo-dire").hidden);
+    for (let i = 0; i < 200 && !(await p.$("#duo-re")); i++) {
       const w = await p.$$("#duo-ph button.duo-w:not([disabled])");
-      if (w.length) { for (const x of w) { if (!(await p.$("#duo-ph button.duo-w:not([disabled])"))) break; await x.click({ force: true }).catch(() => {}); } await p.waitForTimeout(900); continue; }
+      if (w.length) { for (const x of w) { if (!(await p.$("#duo-ph button.duo-w:not([disabled])"))) break; await x.click({ timeout: 2000 }).catch(() => {}); } await p.waitForTimeout(400); if (await p.$("#duo-go")) await p.click("#duo-go"); await p.waitForTimeout(700); continue; }
       const o = await p.$(".duo-o:not([disabled])"); if (o) { await o.click(); await p.click("#duo-go"); await p.waitForTimeout(700); continue; }
       if (await p.$(".duo-t:not([disabled])")) { for (let k = 0; k < 12 && await p.$(".duo-t:not([disabled])"); k++) for (const x of await p.$$(".duo-t:not([disabled])")) await x.click().catch(() => {}); await p.click("#duo-go"); await p.waitForTimeout(1200); continue; }
       await p.waitForTimeout(300);
     }
+    m.phrase = (await p.textContent(".duo-ctx.fin").catch(() => "")).trim().slice(0, 90); m.erreurs_quiz = await p.evaluate(() => JSON.parse(localStorage.getItem("polis.duo") || "{}").err);
     m.fiche = !!(await p.$("#duo-re")); m.figure_tourne = !!(await p.$(".duo-tour"));
     m.postit = await p.evaluate(() => JSON.parse(localStorage.getItem("polis.notes") || "[]").filter(n => n.t.startsWith("DuoRhogo")).length);
     if (!m.fiche || m.postit !== 1) throw new Error("fiche ou Post-it absent");
