@@ -7,7 +7,7 @@
 <meta name="description" content="Polis : départs en temps réel des bus, trams, métros, téléphérique, trains et cars de Toulouse et de son agglomération, météo et prévisions du Midi toulousain, heures du soleil, date grégorienne et républicaine.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101317">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com https://api.open-meteo.com https://api.transitous.org https://api-adresse.data.gouv.fr https://data.geopf.fr https://calendar.google.com https://*.icloud.com https://outlook.office365.com https://outlook.live.com https://calendar.proton.me; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://i.ytimg.com; connect-src 'self' https://www.youtube.com https://raw.githubusercontent.com https://api.open-meteo.com https://api.transitous.org https://api-adresse.data.gouv.fr https://data.geopf.fr https://calendar.google.com https://*.icloud.com https://outlook.office365.com https://outlook.live.com https://calendar.proton.me; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin">
 <link rel="stylesheet" href="polis.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,6 +30,8 @@
     <button data-v="postits"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg><span>Post-its</span></button>
     <button data-v="hiit"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg><span>HIIT</span></button>
     <button data-v="duo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M9 8v5M9 10.5h3M12 8v5M15 8v5"/></svg><span>DuoRhogo</span></button>
+    <button data-v="avoir"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg><span>À voir plus tard</span></button>
+    <button data-v="vie"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Designing Your Life</span></button>
     <button data-v="inventaire"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M8 9h8l1 6h-2v7H9v-7H7z"/></svg><span>Inventaire</span></button>
     <button data-v="bons"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Bons plans</span></button>
     <button type="button" id="sv-btn" class="nav-sv" aria-label="Sauvegarde"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><i class="sv-pt" aria-hidden="true"></i></button>
@@ -141,6 +143,24 @@
   <div class="duo-opts" id="duo-opts"></div>
   <div class="duo-suite" id="duo-suite"></div>
 </section>
+<section id="avoir" hidden aria-labelledby="h-avoir">
+  <h2 id="h-avoir" class="cache">Vidéos YouTube à voir plus tard</h2>
+  <form class="av-f" id="av-f"><input id="av-in" inputmode="url" autocomplete="off" placeholder="Lien YouTube" aria-label="Coller un ou plusieurs liens YouTube"><button class="ico" aria-label="Ajouter"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><label class="ico" aria-label="Importer un fichier : export Takeout ou liste de liens"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><input type="file" id="av-fi" accept=".csv,.txt,.json,.html,text/*" hidden></label></form>
+  <div class="av-tete"><b id="av-n"></b><input type="search" id="av-q" placeholder="Chercher" aria-label="Chercher une vidéo"></div>
+  <ul class="av-l" id="av-l"></ul>
+</section>
+<section id="vie" hidden aria-labelledby="h-vie">
+  <h2 id="h-vie" class="cache">Designing Your Life, d’après Bill Burnett et Dave Evans</h2>
+  <div class="seg vie-mode" id="vie-mode" role="group" aria-label="Outils">
+    <button type="button" data-m="tableau" aria-label="Tableau"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></button>
+    <button type="button" data-m="boussole" aria-label="Boussole"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
+    <button type="button" data-m="journal" aria-label="Journal des bons moments"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+    <button type="button" data-m="odyssee" aria-label="Plans Odyssée"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></button>
+    <button type="button" data-m="proto" aria-label="Prototypes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19L14 9V3"/></svg></button>
+    <button type="button" data-m="recadrer" aria-label="Recadrages"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+  </div>
+  <div id="vie-z" class="vie-z"></div>
+</section>
 <section id="inventaire" hidden aria-labelledby="h-inv">
   <h2 id="h-inv" class="cache">Inventaire</h2>
   <div class="seg" id="inv-mode" role="group" aria-label="Inventaire"><button type="button" data-m="ete" aria-label="Habits d'été"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></button><button type="button" data-m="hiver" aria-label="Habits d'hiver"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg></button><button type="button" data-m="eq" aria-label="Équipement"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></button></div>
@@ -188,5 +208,7 @@
 <script src="reflexes.js"></script>
 <script src="etoiles.js"></script>
 <script src="duorhogo.js"></script>
+<script src="avoir.js"></script>
+<script src="vie.js"></script>
 </body>
 </html>

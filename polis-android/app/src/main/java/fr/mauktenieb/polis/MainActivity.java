@@ -85,14 +85,28 @@ public class MainActivity extends Activity implements SensorEventListener {
                 return true;
             }
         });
-        Uri lien = getIntent().getData();
-        vue.loadUrl(lien != null ? lien.toString() : ACCUEIL);
+        String recu = adresse(getIntent());
+        vue.loadUrl(recu != null ? recu : ACCUEIL);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotation = capteurs.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (rotation == null) rotation = capteurs.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) vue.loadUrl(i.getData().toString()); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String a = adresse(i); if (a != null) vue.loadUrl(a); }
+
+    /* Lien ouvert (VIEW) ou texte partagé depuis une autre appli (SEND, ex. YouTube) : la page range les vidéos dans « À voir plus tard » */
+    private String adresse(Intent i) {
+        if (i == null) return null;
+        if (Intent.ACTION_SEND.equals(i.getAction())) {
+            String t = i.getStringExtra(Intent.EXTRA_TEXT), s = i.getStringExtra(Intent.EXTRA_SUBJECT);
+            if (t == null && s == null) return null;
+            Uri.Builder b = Uri.parse(ACCUEIL).buildUpon();
+            if (t != null) b.appendQueryParameter("text", t);
+            if (s != null) b.appendQueryParameter("title", s);
+            return b.build().toString();
+        }
+        return i.getData() != null ? i.getData().toString() : null;
+    }
     @Override protected void onResume() { super.onResume(); vue.onResume(); if (rotation != null) capteurs.registerListener(this, rotation, SensorManager.SENSOR_DELAY_GAME); }
     @Override protected void onPause() { super.onPause(); vue.onPause(); capteurs.unregisterListener(this); }
     @Override public void onBackPressed() { if (vue.canGoBack()) vue.goBack(); else super.onBackPressed(); }
