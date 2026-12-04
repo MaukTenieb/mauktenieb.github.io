@@ -14,6 +14,7 @@ import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.view.Surface;
 import android.webkit.GeolocationPermissions;
@@ -47,6 +48,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private String geoOrigine;
     private long dernier = 0;
     private final float[] matrice = new float[9];
+    private TextToSpeech voix;
+    private volatile boolean voixPrete = false;
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -87,6 +90,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         String recu = adresse(getIntent());
         vue.loadUrl(recu != null ? recu : ACCUEIL);
+        voix = new TextToSpeech(this, st -> voixPrete = st == TextToSpeech.SUCCESS); /* synthèse vocale du téléphone (DuoRhogo : hongrois) */
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         rotation = capteurs.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (rotation == null) rotation = capteurs.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
@@ -109,6 +113,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
     @Override protected void onResume() { super.onResume(); vue.onResume(); if (rotation != null) capteurs.registerListener(this, rotation, SensorManager.SENSOR_DELAY_GAME); }
     @Override protected void onPause() { super.onPause(); vue.onPause(); capteurs.unregisterListener(this); }
+    @Override protected void onDestroy() { if (voix != null) voix.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { if (vue.canGoBack()) vue.goBack(); else super.onBackPressed(); }
     @Override public void onAccuracyChanged(Sensor s, int precision) { }
 
@@ -147,6 +152,21 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Fonctions offertes à la page : window.PolisNatif.* */
     private class Pont {
         @JavascriptInterface public String version() { return "1"; }
+
+        /** Synthèse vocale : la page demande si la langue (ex. hu-HU) est disponible, puis fait lire un texte. */
+        @JavascriptInterface
+        public boolean peutParler(String langue) {
+            if (!voixPrete) return false;
+            try { return voix.isLanguageAvailable(java.util.Locale.forLanguageTag(langue)) >= TextToSpeech.LANG_AVAILABLE; } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void parle(String texte, String langue) {
+            if (!voixPrete) return;
+            voix.setLanguage(java.util.Locale.forLanguageTag(langue));
+            voix.setSpeechRate(0.85f);
+            voix.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "polis");
+        }
 
         @JavascriptInterface
         public void partager(String nom, String type, String base64) {

@@ -64,9 +64,15 @@ function tourne() { /* fin : la figure fait un tour lent sur elle-même (bande d
 }
 
 /* ---------- Voix hongroise du téléphone, quand il en a une ---------- */
+/* Appli Android : synthèse vocale du téléphone par le pont natif ; navigateur : Web Speech */
+const natif = () => { try { return !!window.PolisNatif?.peutParler?.('hu-HU'); } catch (e) { return false; } };
 const voix = () => ('speechSynthesis' in window) && speechSynthesis.getVoices().find(v => /^hu/i.test(v.lang));
-function dire(t) { const v = voix(); if (!v) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .85; speechSynthesis.speak(u); }
-const majVoix = () => { const b = $('#duo-dire'); if (b) b.hidden = !voix(); };
+function dire(t) {
+  if (natif()) { window.PolisNatif.parle(t, 'hu-HU'); return; }
+  const v = voix(); if (!v) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .85; speechSynthesis.speak(u);
+}
+const majVoix = () => { const b = $('#duo-dire'); if (b) b.hidden = !(natif() || voix()); };
+setTimeout(majVoix, 1500); /* le moteur vocal natif s'initialise après le chargement de la page */
 if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', majVoix);
 
 /* ---------- Affichage ---------- */
