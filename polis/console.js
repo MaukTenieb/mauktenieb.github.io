@@ -126,6 +126,8 @@ function notes() {
 $('#pi-f').onsubmit = e => { e.preventDefault(); const t = $('#pi-t').value.trim(); if (!t) return; NOTES.push({ id: Date.now().toString(36), t, c: couleur, pin: false, ts: Date.now() }); sauver(); $('#pi-t').value = ''; notes(); };
 $('#pi-t').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#pi-f').requestSubmit(); });
 $('#pi-q').oninput = notes;
+/* Fiches venues d'autres rubriques (DuoRhogo) */
+addEventListener('polis-note', e => { const t = String(e.detail?.t || '').slice(0, 20000); if (!t) return; NOTES.push({ id: Date.now().toString(36), t, c: e.detail.c || 'jaune', pin: false, ts: Date.now() }); sauver(); notes(); });
 function actionNote(e) {
   const a = e.target.closest('article[data-n]'); if (!a) return; const n = NOTES.find(x => x.id === a.dataset.n); if (!n) return;
   if (e.target.closest('.n-pin')) { n.pin = !n.pin; sauver(); notes(); return; }

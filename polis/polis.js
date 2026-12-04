@@ -27,7 +27,7 @@ function horloge(){
 }
 
 /* ---------- Navigation ---------- */
-const VUES=['console','meteo','planning','trajet','postits','hiit','inventaire','bons'],ALIAS={transports:'trajet',departs:'trajet'};
+const VUES=['console','meteo','planning','trajet','postits','hiit','duo','inventaire','bons'],ALIAS={transports:'trajet',departs:'trajet'};
 function vue(){const h=location.hash.slice(1),v=VUES.includes(h)?h:ALIAS[h]||'console';if(ALIAS[h])requestAnimationFrame(()=>$('#departs')?.scrollIntoView());
   for(const n of VUES)$('#'+n).hidden=n!==v;
   document.querySelectorAll('nav button[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));window.dispatchEvent(new CustomEvent('polis-vue',{detail:v}))}
