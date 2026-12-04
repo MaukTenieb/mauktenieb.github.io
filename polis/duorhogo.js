@@ -10,7 +10,7 @@ const CAT = [['passe', 'Passé'], ['present', 'Présent'], ['futur', 'Futur'], [
   ['temps', 'Complément de temps'], ['lieu', 'Complément de lieu'], ['obj', 'Conjugaison objective'], ['subj', 'Conjugaison subjective']];
 const DEBUT = Date.UTC(2026, 11, 2);
 
-let D = null, S = null, toks = [], etapes = [], n = 0, err = 0, fig = null, hasard = Math.random;
+let D = null, S = null, jourQuiz = '', toks = [], etapes = [], n = 0, err = 0, fig = null, hasard = Math.random;
 const etat = () => garde('duo') || {};
 const jour = () => { const [a, m, j] = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).split('-').map(Number); return { cle: `${a}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`, n: Math.round((Date.UTC(a, m - 1, j) - DEBUT) / 864e5) }; };
 const graine = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -29,7 +29,7 @@ function spans(ex) { const w = ex.split(' ').map(norme), r = []; for (let i = 0;
 const cibles = l => l.flatMap(spans);
 
 function construire() {
-  S = phraseDuJour(); toks = S.p.join(' ').split(' ');
+  S = phraseDuJour(); jourQuiz = jour().cle; toks = S.p.join(' ').split(' ');
   const V = k => S.v.filter(v => (k < 3 ? v[1] === k : v[2] === (k === 4 ? 1 : 0))).map(v => v[0]);
   const C = { passe: V(0), present: V(1), futur: V(2), nom: S.n.map(x => x[0]), rel: S.r, adv: S.a, temps: S.t, lieu: S.l, obj: V(4), subj: V(5) };
   etapes = CAT.filter(([k]) => C[k].length).map(([k, nom]) => ({ type: 'tape', k, nom, cible: cibles(C[k]) }));
@@ -158,7 +158,7 @@ function demarrer() { marques = {}; err = 0; construire(); aller(0); }
 async function ouvrir() {
   if (!(await charger())) return;
   majVoix(); $('#duo-dire').onclick = () => dire(S.p.join(' '));
-  if (S && etapes.length) return; /* quiz en cours : on le garde */
+  if (S && etapes.length && jourQuiz === jour().cle) return; /* quiz du jour en cours : on le garde ; un nouveau jour donne une nouvelle phrase */
   const st = etat(); construire();
   if (st.j === jour().cle && st.fini) { err = st.err; aller(etapes.length - 1); } else aller(0);
 }

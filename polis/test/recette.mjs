@@ -28,6 +28,7 @@ async function cas(nom, fn, taille = [390, 844], theme = "light") {
   await p.screenshot({ path: `${OUT}/${nom}-${taille[0]}-${theme}.png`, fullPage: false }).catch(() => {});
   r.erreurs = erreurs; r.requetes_en_echec = echecs.filter(u => !u.includes("tile.openstreetmap.org"));
   rapport.cas.push(r); await c.close();
+  await writeFile(`${OUT}/rapport.json`, JSON.stringify(rapport, null, 1)); /* rapport partiel : lisible même si la recette dépasse son temps */
 }
 const heure = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
@@ -211,6 +212,55 @@ await cas("postits", async (p, m) => {
   await p.goto(SITE + "#postits"); await p.fill("#pi-t", "Note d'essai"); await p.click("#pi-f .plus");
   await p.locator(".pi .n-pin").first().click(); await p.goto(SITE + "#console"); m.epinglees = await p.locator("#notes-pin .db-pi").count();
 });
+
+// 8. Un seul onglet visible à la fois
+await cas("onglets", async (p, m) => {
+  await p.goto(SITE); const vues = await p.$$eval("nav button[data-v]", l => l.map(b => b.dataset.v)); m.onglets = vues.length;
+  for (const v of vues) { await p.goto(SITE + "#" + v); await p.waitForTimeout(300);
+    const vis = await p.evaluate(l => l.filter(x => { const e = document.getElementById(x); return e && getComputedStyle(e).display !== "none"; }), vues);
+    if (vis.length !== 1 || vis[0] !== v) throw new Error(`#${v} : sections visibles ${vis.join(", ")}`); }
+});
+
+// 9. DuoRhogo : phrase du jour, décorticage, fiche dans les Post-its
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
+  await cas("duorhogo", async (p, m) => {
+    await p.goto(SITE + "#duo"); await p.waitForSelector("#duo-ph .duo-w", { timeout: 15000 });
+    m.phrase = (await p.textContent("#duo-ph")).trim().slice(0, 90); m.voix_hongroise = await p.evaluate(() => !document.querySelector("#duo-dire").hidden);
+    for (let i = 0; i < 90 && !(await p.$("#duo-re")); i++) {
+      const w = await p.$$("#duo-ph button.duo-w:not([disabled])");
+      if (w.length) { for (const x of w) { if (!(await p.$("#duo-ph button.duo-w:not([disabled])"))) break; await x.click({ force: true }).catch(() => {}); } await p.waitForTimeout(900); continue; }
+      const o = await p.$(".duo-o:not([disabled])"); if (o) { await o.click(); await p.click("#duo-go"); await p.waitForTimeout(700); continue; }
+      if (await p.$(".duo-t:not([disabled])")) { for (let k = 0; k < 12 && await p.$(".duo-t:not([disabled])"); k++) for (const x of await p.$$(".duo-t:not([disabled])")) await x.click().catch(() => {}); await p.click("#duo-go"); await p.waitForTimeout(1200); continue; }
+      await p.waitForTimeout(300);
+    }
+    m.fiche = !!(await p.$("#duo-re")); m.figure_tourne = !!(await p.$(".duo-tour"));
+    m.postit = await p.evaluate(() => JSON.parse(localStorage.getItem("polis.notes") || "[]").filter(n => n.t.startsWith("DuoRhogo")).length);
+    if (!m.fiche || m.postit !== 1) throw new Error("fiche ou Post-it absent");
+  }, t, th);
+
+// 10. À voir plus tard : partage d'une vidéo, titre par oEmbed, vignette, retrait
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
+  await cas("avoir", async (p, m) => {
+    await p.goto(SITE + "?text=" + encodeURIComponent("https://youtu.be/jNQXAC9IVRw?si=x et https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+    await p.waitForSelector("#av-l li[data-id]", { timeout: 10000 }); m.url = await p.evaluate(() => location.search + location.hash);
+    await p.waitForFunction(() => [...document.querySelectorAll("#av-l .av-t")].every(e => !/^[\w-]{11}$/.test(e.textContent)), null, { timeout: 20000 }).catch(() => {});
+    m.titres = await p.$$eval("#av-l .av-t", l => l.map(e => e.textContent)); m.chaines = await p.$$eval("#av-l small", l => l.map(e => e.textContent));
+    m.vignettes = await p.$$eval("#av-l img", l => l.map(i => i.naturalWidth));
+    await p.click("#av-l li:first-child .av-x"); m.apres_retrait = await p.locator("#av-l li[data-id]").count();
+    if (m.titres.some(x => /^[\w-]{11}$/.test(x)) || m.vignettes.some(w => !w)) throw new Error("titre ou vignette manquant");
+  }, t, th);
+
+// 11. Designing Your Life : jauges, journal, plan retenu, persistance
+for (const [t, th] of [[[390, 844], "light"], [[1440, 900], "dark"]])
+  await cas("vie", async (p, m) => {
+    await p.goto(SITE + "#vie"); await p.click('[data-g="g.jeu"][data-v="2"]'); await p.fill('[data-p="pb"]', "Remonter la jauge du jeu");
+    await p.click('#vie-mode [data-m="journal"]'); await p.fill("#vie-jf [name=act]", "Marche au bord de la Garonne"); await p.click('[data-e="en"][data-v="2"]'); await p.click("#vie-jf .vie-ok");
+    await p.click('#vie-mode [data-m="odyssee"]'); await p.fill('[data-p="o.0.ti"]', "Essai de plan"); await p.click('[data-oc="0"]');
+    await p.click('#vie-mode [data-m="tableau"]'); await p.waitForTimeout(400); await p.reload(); await p.waitForTimeout(800);
+    m.etat = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("polis.vie")); return { jeu: s.g.jeu, pb: s.pb, journal: s.j.length, plan: s.oc }; });
+    m.tableau = (await p.textContent("#vie-z")).replace(/\s+/g, " ").slice(0, 200);
+    if (m.etat.jeu !== 2 || m.etat.journal !== 1 || m.etat.plan !== 0) throw new Error("état perdu");
+  }, t, th);
 
 rapport.fin = new Date().toISOString();
 rapport.bilan = rapport.cas.map(c => `${c.ok && !c.erreurs.length ? "OK " : "KO "}${c.nom} ${c.taille} ${c.theme}`);
