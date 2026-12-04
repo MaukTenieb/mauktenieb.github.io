@@ -1,0 +1,902 @@
+{
+ "debut": "2026-12-04T05:55:15.253Z",
+ "cas": [
+  {
+   "nom": "departs",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "onglet": true,
+    "statut": "⟳ 17:02 ·  temps réel · Tisséo, SNCF, liO (ODbL)",
+    "resultats": 1,
+    "lignes_affichees": 1,
+    "passages_temps_reel": 0,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "departs",
+   "taille": "200x260",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "onglet": true,
+    "statut": "⟳ 17:02 ·  temps réel · Tisséo, SNCF, liO (ODbL)",
+    "resultats": 1,
+    "lignes_affichees": 1,
+    "passages_temps_reel": 0,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "departs",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "onglet": true,
+    "statut": "⟳ 17:02 ·  temps réel · Tisséo, SNCF, liO (ODbL)",
+    "resultats": 1,
+    "lignes_affichees": 1,
+    "passages_temps_reel": 0,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "meteo",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "soljour": " lever 08:12 coucher 17:199 h 08 de jour (−1 min)",
+    "temperature": "5°",
+    "heures": 40,
+    "jours_meteo_france": 4,
+    "jours_tendance": 12,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "meteo",
+   "taille": "390x844",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "soljour": " lever 08:12 coucher 17:199 h 08 de jour (−1 min)",
+    "temperature": "5°",
+    "heures": 40,
+    "jours_meteo_france": 4,
+    "jours_tendance": 12,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "meteo",
+   "taille": "200x260",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "soljour": " lever 08:12 coucher 17:199 h 08 de jour (−1 min)",
+    "temperature": "5°",
+    "heures": 40,
+    "jours_meteo_france": 4,
+    "jours_tendance": 12,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "soleil",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "lignes": 12,
+    "lever": "Lever08:12",
+    "date_greg": "vendredi 4 décembre 2026",
+    "date_rep": "13 frimaire an CCXXXV",
+    "courbe": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "agenda-itineraire",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "resumes": [
+     "09:0909:48 3 min›A›3 min›T1›7 min Odyssud",
+     "09:3709:48 3 min›A›6 min TOULOUSE - Matabiau Gare SNCF"
+    ],
+    "depart_gps": true,
+    "etapes": [
+     "09:09 3′ · 199 m  Capitole",
+     "09:12A Capitole Basso Cambo 4  Arènes 09:17",
+     "09:17 3′ · 276 m  Arènes",
+     "09:22T1 Arènes 1 MEETT 9  Pasteur-Mairie de Blagnac 09:41",
+     "09:41 7′ · 454 m  Odyssud",
+     "09:48 Odyssud"
+    ],
+    "traces_carte": 7,
+    "tuiles": 6
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "agenda-itineraire",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "resumes": [
+     "09:0909:48 3 min›A›3 min›T1›7 min Odyssud",
+     "09:3709:48 3 min›A›6 min TOULOUSE - Matabiau Gare SNCF"
+    ],
+    "depart_gps": true,
+    "etapes": [
+     "09:09 3′ · 199 m  Capitole",
+     "09:12A Capitole Basso Cambo 4  Arènes 09:17",
+     "09:17 3′ · 276 m  Arènes",
+     "09:22T1 Arènes 1 MEETT 9  Pasteur-Mairie de Blagnac 09:41",
+     "09:41 7′ · 454 m  Odyssud",
+     "09:48 Odyssud"
+    ],
+    "traces_carte": 7,
+    "tuiles": 12
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "tableau",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "ciel": "5° 0 mm100 % 08:125°17:1912°",
+    "gps": "43.6045, 1.4440±15 m",
+    "epingle": "Odyssud06:573 minA3 minT13 min7413 min08:02",
+    "tuiles_carte": 6,
+    "arrets_carte": 3,
+    "rdv": "08:55Train08:373 minA6 min",
+    "trace_rdv": 6,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "tableau",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "ciel": "5° 0 mm100 % 08:125°17:1912°",
+    "gps": "43.6045, 1.4440±15 m",
+    "epingle": "Odyssud06:573 minA3 minT13 min7413 min08:02",
+    "tuiles_carte": 16,
+    "arrets_carte": 3,
+    "rdv": "",
+    "trace_rdv": 2,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "tableau",
+   "taille": "200x260",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "ciel": "5° 0 mm100 % 08:125°17:1912°",
+    "gps": "43.6045, 1.4440±15 m",
+    "epingle": "Odyssud06:573 minA3 minT13 min7413 min08:02",
+    "tuiles_carte": 4,
+    "arrets_carte": 3,
+    "rdv": "",
+    "trace_rdv": 2,
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "hiit",
+   "taille": "200x260",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "dips": "0",
+    "triceps": "0",
+    "stretch": "1",
+    "jour_niveau": "hb n3 auj",
+    "ik": "fig/malika.webp",
+    "agenda_hiit": {
+     "id": "hiit-2026-12-04",
+     "t": "HIIT",
+     "d": "2026-12-04",
+     "s": 1,
+     "n": "Étirements 1"
+    },
+    "hier": "hb n1",
+    "efface": "hb n0 auj",
+    "ik_charge": true
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "inventaire",
+   "taille": "390x844",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "pourcent": "25%",
+    "zones": "Torse 2",
+    "equipement": "4%",
+    "debordement": false
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "bons-plans",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "offres": 80,
+    "premieres": [
+     "BordeauxFR ven 11 déc. dim 13 déc.2× 20 € 56 € 16 €",
+     "MontpellierFR ven 11 déc. dim 13 déc.2× 24 € 66 € 18 €",
+     "MontaubanFR SNCF OUIGO (tarif d'appel) 20 €",
+     "BordeauxFR SNCF OUIGO (tarif d'appel) 20 €",
+     "AngoulemeFR SNCF OUIGO (tarif d'appel) 20 €"
+    ],
+    "prix": [
+     16,
+     18,
+     20,
+     20,
+     20,
+     20,
+     21,
+     21,
+     24,
+     30,
+     32,
+     32,
+     35,
+     35,
+     36,
+     38,
+     38,
+     39,
+     40,
+     40,
+     41,
+     41,
+     41,
+     42,
+     45,
+     47,
+     47,
+     48,
+     48,
+     49,
+     50,
+     50,
+     50,
+     50,
+     50,
+     51,
+     52,
+     54,
+     54,
+     55,
+     55,
+     55,
+     58,
+     58,
+     58,
+     60,
+     60,
+     63,
+     66,
+     71,
+     72,
+     72,
+     72,
+     73,
+     74,
+     75,
+     75,
+     75,
+     76,
+     77,
+     77,
+     78,
+     78,
+     78,
+     78,
+     90,
+     96,
+     100,
+     102,
+     107,
+     107,
+     110,
+     110,
+     124,
+     127,
+     131,
+     132,
+     137,
+     142,
+     155
+    ],
+    "maj": "⟳ 2 déc., 22:55 · FlixBus, SNCF, Voyages, Ryanair, Fly4free, Aviasales"
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "hors-ligne",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "boutons": 12,
+    "classe": "hors-ligne",
+    "figurine": 76,
+    "bons_plans_hors_ligne": 80,
+    "statut_hors_ligne": "⟳ 17:02 ·  temps réel · Tisséo, SNCF, liO (ODbL)",
+    "manifeste": [
+     "Polis",
+     "standalone",
+     3,
+     4
+    ]
+   },
+   "erreurs": [
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+   ],
+   "requetes_en_echec": [
+    "https://api.open-meteo.com/v1/forecast?timezone=Europe%2FParis&latitude=43.6045&longitude=1.444&forecast_days=16&daily=weather_code,temperat : net::ERR_ABORTED",
+    "https://api-adresse.data.gouv.fr/reverse/?lat=43.6045&lon=1.444&limit=1 : net::ERR_ABORTED",
+    "https://api.open-meteo.com/v1/forecast?timezone=Europe%2FParis&latitude=43.6045&longitude=1.444&models=meteofrance_seamless&forecast_days=4& : net::ERR_INTERNET_DISCONNECTED",
+    "https://api.open-meteo.com/v1/forecast?timezone=Europe%2FParis&latitude=43.6045&longitude=1.444&forecast_days=16&daily=weather_code,temperat : net::ERR_INTERNET_DISCONNECTED",
+    "https://mauktenieb.github.io/polis/fig/tour-grandcolonel.webp : net::ERR_FAILED",
+    "https://api-adresse.data.gouv.fr/reverse/?lat=43.6045&lon=1.444&limit=1 : net::ERR_INTERNET_DISCONNECTED",
+    "https://data.geopf.fr/geocodage/reverse?lat=43.6045&lon=1.444&limit=1&index=address : net::ERR_INTERNET_DISCONNECTED"
+   ]
+  },
+  {
+   "nom": "planning",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "jour": 1,
+    "semaine": 1,
+    "mois": 1,
+    "trimestre": 0,
+    "liste": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "planning",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "jour": 1,
+    "semaine": 1,
+    "mois": 1,
+    "trimestre": 0,
+    "liste": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "trajet",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "suggestions": [
+     "Matabiau Gare SNCFArrêt · Toulouse",
+     "TOULOUSE - Matabiau Gare SNCFArrêt · Toulouse",
+     "Toulouse - Gare MatabiauToulouse",
+     "Ibis Toulouse Gare MatabiauToulouse",
+     "Parking gare de Toulouse MatabiauToulouse",
+     "Rue Matabiau31000 Toulouse",
+     "Rue Matabiau82120 Lavit"
+    ],
+    "options": [
+     "06:55 → 07:0611 min 3 min›A›6 min 09′",
+     "06:57 → 07:0912 min 3 min›A›6 min 1′09′",
+     "07:00 → 07:1111 min 3 min›A›6 min 4′09′",
+     "06:55 → 07:1116 min 16 min 016′"
+    ],
+    "trace_carte": 6,
+    "gps_onglet": "Rue Ernest Roschach±15 m",
+    "maintenant": [
+     {
+      "dep": 1796363700000,
+      "arr": 1796364360000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796363820000,
+      "arr": 1796364540000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364000000,
+      "arr": 1796364660000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796363700000,
+      "arr": 1796364660000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364120000,
+      "arr": 1796364780000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364240000,
+      "arr": 1796364960000,
+      "min": 12,
+      "km": 1.03
+     }
+    ],
+    "cible": "2026-12-04T08:00",
+    "arriver": [
+     {
+      "dep": 1796366940000,
+      "arr": 1796367600000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366760000,
+      "arr": 1796367480000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366640000,
+      "arr": 1796367360000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366580000,
+      "arr": 1796367600000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366520000,
+      "arr": 1796367240000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366400000,
+      "arr": 1796367120000,
+      "min": 12,
+      "km": 1.03
+     }
+    ],
+    "partir": [
+     {
+      "dep": 1796367660000,
+      "arr": 1796368380000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367780000,
+      "arr": 1796368500000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367600000,
+      "arr": 1796368560000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367900000,
+      "arr": 1796368620000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796368020000,
+      "arr": 1796368740000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796368140000,
+      "arr": 1796368860000,
+      "min": 12,
+      "km": 1.03
+     }
+    ],
+    "guidage": "Capitole2′ 07:09 › A Marengo-SNCF",
+    "guidage_apres_marche": "A Balma-Gramont Marengo-SNCF07:00 2′ Capitole 07:09 › 6′",
+    "guidage_hors_trajet": "A. Bernard111 m 1′ 07:09 › L1 Riquet",
+    "depart_recalcule": [
+     43.611399,
+     1.438068
+    ]
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "trajet",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "suggestions": [
+     "Matabiau Gare SNCFArrêt · Toulouse",
+     "TOULOUSE - Matabiau Gare SNCFArrêt · Toulouse",
+     "Toulouse - Gare MatabiauToulouse",
+     "Ibis Toulouse Gare MatabiauToulouse",
+     "Parking gare de Toulouse MatabiauToulouse",
+     "Rue Matabiau31000 Toulouse",
+     "Rue Matabiau82120 Lavit"
+    ],
+    "options": [
+     "07:00 → 07:1111 min 3 min›A›6 min 2′09′",
+     "07:02 → 07:1311 min 3 min›A›6 min 4′09′",
+     "06:58 → 07:1416 min 16 min 016′",
+     "07:04 → 07:1612 min 3 min›A›6 min 6′09′"
+    ],
+    "trace_carte": 6,
+    "gps_onglet": "Rue Ernest Roschach±15 m",
+    "maintenant": [
+     {
+      "dep": 1796364000000,
+      "arr": 1796364660000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364120000,
+      "arr": 1796364780000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796363880000,
+      "arr": 1796364840000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364240000,
+      "arr": 1796364960000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364420000,
+      "arr": 1796365080000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796364540000,
+      "arr": 1796365200000,
+      "min": 11,
+      "km": 1.03
+     }
+    ],
+    "cible": "2026-12-04T08:00",
+    "arriver": [
+     {
+      "dep": 1796366940000,
+      "arr": 1796367600000,
+      "min": 11,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366760000,
+      "arr": 1796367480000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366640000,
+      "arr": 1796367360000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366580000,
+      "arr": 1796367600000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366520000,
+      "arr": 1796367240000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796366400000,
+      "arr": 1796367120000,
+      "min": 12,
+      "km": 1.03
+     }
+    ],
+    "partir": [
+     {
+      "dep": 1796367660000,
+      "arr": 1796368380000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367780000,
+      "arr": 1796368500000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367600000,
+      "arr": 1796368560000,
+      "min": 16,
+      "km": 1.03
+     },
+     {
+      "dep": 1796367900000,
+      "arr": 1796368620000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796368020000,
+      "arr": 1796368740000,
+      "min": 12,
+      "km": 1.03
+     },
+     {
+      "dep": 1796368140000,
+      "arr": 1796368860000,
+      "min": 12,
+      "km": 1.03
+     }
+    ],
+    "guidage": "Capitole3′ 07:11 › A Marengo-SNCF",
+    "guidage_apres_marche": "A Balma-Gramont Marengo-SNCF07:03 3′ Capitole 07:11 › 6′",
+    "guidage_hors_trajet": "A. Bernard111 m 1′ 07:13 › 29 Jeanne d'Arc",
+    "depart_recalcule": [
+     43.611399,
+     1.438068
+    ]
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "postits",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "epinglees": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "onglets",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "onglets": 11
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "duorhogo",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "revision": 1,
+    "voix_hongroise": false,
+    "phrase": "A diákok, akik tegnap megírták a dolgozatot, ma izgatottan várják az eredményt az iskolába",
+    "erreurs_quiz": 121,
+    "fiche": true,
+    "figure_tourne": true,
+    "postit": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "duorhogo",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "revision": 1,
+    "voix_hongroise": false,
+    "phrase": "A diákok, akik tegnap megírták a dolgozatot, ma izgatottan várják az eredményt az iskolába",
+    "erreurs_quiz": 121,
+    "fiche": true,
+    "figure_tourne": true,
+    "postit": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "avoir",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "url": "#avoir",
+    "titres": [
+     "Me at the zoo",
+     "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)"
+    ],
+    "chaines": [
+     "jawed",
+     "Rick Astley"
+    ],
+    "vignettes": [
+     320,
+     320
+    ],
+    "apres_retrait": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "avoir",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "url": "#avoir",
+    "titres": [
+     "Me at the zoo",
+     "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)"
+    ],
+    "chaines": [
+     "jawed",
+     "Rick Astley"
+    ],
+    "vignettes": [
+     320,
+     320
+    ],
+    "apres_retrait": 1
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "vie",
+   "taille": "390x844",
+   "theme": "light",
+   "ok": true,
+   "mesures": {
+    "etat": {
+     "jeu": 2,
+     "pb": "Remonter la jauge du jeu",
+     "journal": 1,
+     "plan": 0
+    },
+    "tableau": "Tableau de bord SantévideTravailvideJeu½Amourvide Problème de design choisi Boussole Vision du travail et vision de la vie à écrire. Plan retenu Essai de planRessources vide · Envie vide · Confiance v"
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  },
+  {
+   "nom": "vie",
+   "taille": "1440x900",
+   "theme": "dark",
+   "ok": true,
+   "mesures": {
+    "etat": {
+     "jeu": 2,
+     "pb": "Remonter la jauge du jeu",
+     "journal": 1,
+     "plan": 0
+    },
+    "tableau": "Tableau de bord SantévideTravailvideJeu½Amourvide Problème de design choisi Boussole Vision du travail et vision de la vie à écrire. Plan retenu Essai de planRessources vide · Envie vide · Confiance v"
+   },
+   "erreurs": [],
+   "requetes_en_echec": []
+  }
+ ],
+ "fin": "2026-12-04T06:01:29.474Z",
+ "bilan": [
+  "OK departs 390x844 light",
+  "OK departs 200x260 light",
+  "OK departs 1440x900 dark",
+  "OK meteo 390x844 light",
+  "OK meteo 390x844 dark",
+  "OK meteo 200x260 light",
+  "OK soleil 390x844 light",
+  "OK agenda-itineraire 390x844 light",
+  "OK agenda-itineraire 1440x900 dark",
+  "OK tableau 390x844 light",
+  "OK tableau 1440x900 dark",
+  "OK tableau 200x260 light",
+  "OK hiit 200x260 light",
+  "OK inventaire 390x844 dark",
+  "OK bons-plans 390x844 light",
+  "KO hors-ligne 390x844 light",
+  "OK planning 390x844 light",
+  "OK planning 1440x900 dark",
+  "OK trajet 390x844 light",
+  "OK trajet 1440x900 dark",
+  "OK postits 390x844 light",
+  "OK onglets 390x844 light",
+  "OK duorhogo 390x844 light",
+  "OK duorhogo 1440x900 dark",
+  "OK avoir 390x844 light",
+  "OK avoir 1440x900 dark",
+  "OK vie 390x844 light",
+  "OK vie 1440x900 dark"
+ ]
+}
