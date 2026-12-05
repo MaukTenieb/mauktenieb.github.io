@@ -1,0 +1,17 @@
+163 offres (347 brutes) ; 16 remarques
+ · ryanair : 128 tarifs sur six fenêtres
+ · sncf, jeux de tarifs : tarifs-tgv-inoui-ouigo
+ · sncf tarifs-tgv-inoui-ouigo : 29 lignes depuis Toulouse, exemple {"transporteur": "TGV INOUI", "gare_origine": "TOULOUSE MATABIAU", "gare_origine_code_uic": "87611004", "gare_destination": "VENDOME VILLIERS SUR LOIR", "gare_destination_code_uic": "87571216", "classe": "2", "profil_tarifaire": "Tarif Elèv
+ · travelpayouts : 9653 villes connues
+ · travelpayouts : 118 vols
+ · flux Voyages Pirates : 21 offres chiffrées
+ · flux Fly4free : 11 offres chiffrées
+ · wikidata Bordeaux : TimeoutError: The read operation timed out
+ · wikidata Bordeaux : TimeoutError: The read operation timed out
+ · wikidata, valeur P3134 pour Montpellier : ['187153']
+ · wikidata Strasbourg : TimeoutError: The read operation timed out
+ · wikidata Nantes : TimeoutError: The read operation timed out
+ · wikidata : 19 villes sur 40 avec identifiant TripAdvisor, ex. (('Montpellier', 'FR'), 'g187153')
+ · xotelo, exemple de liste : {"error": null, "result": {"total_count": 279, "limit": 30, "offset": 0, "list": [{"name": "Courtyard by Marriott Montpellier", "key": "g187153-d2290178", "accommodation_type": "Hotel", "url": "https://www.tripadvisor.com/Hotel_Review-g187153-d2290178-Reviews-Courtyard_by_Marriott_Montpellier-Montpellier_Herault_Occitanie.html", "review_summary": {"rating": 4, "count": 710}, "geo": {"latitude": 43
+ · xotelo, exemple de tarifs : {"pr": null, "q": {"error": null, "result": {"chk_in": "2026-12-18", "chk_out": "2026-12-20", "currency": "EUR", "rates": [{"code": "BookingCom", "name": "Booking.com", "rate": 105, "tax": null}, {"code": "Marriott1", "name": "Courtyard", "rate": 116, "tax": null}, {"code": "Agoda", "name": "Agoda.com", "rate": 105, "tax": null}, {"code": "CtripTA", "name": "Trip.com", "rate": 125, "tax": null}, {"code": "Vio", "name": "Vio.com", "rate": 109, "tax": null}]}, "timestamp": 1796485525163}}
+ · xotelo : 12 séjours chiffrés sur 30 destinations datées
