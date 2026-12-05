@@ -1,0 +1,104 @@
+{
+ "genere": 1796490207,
+ "reseaux": {
+  "T": {
+   "nom": "Tisséo",
+   "statique": "https://www.data.gouv.fr/api/1/datasets/r/64318177-f5b5-4144-a6be-2d0f22d26c77",
+   "temps_reel": [
+    "https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"
+   ],
+   "trajets_supprimes_par_ligne": {
+    "TELEO": 138,
+    "39": 8,
+    "L1": 5,
+    "L14": 5,
+    "T1": 4,
+    "44": 4,
+    "L4": 4,
+    "27": 4,
+    "L2": 4,
+    "70": 3,
+    "60": 3,
+    "AERO": 2,
+    "23": 2,
+    "29": 2,
+    "45": 1
+   },
+   "arrets": 3898,
+   "trajets_du_jour": 23890,
+   "departs": 39014,
+   "trajets_temps_reel": 1079,
+   "departs_temps_reel": 17414
+  },
+  "S": {
+   "nom": "SNCF",
+   "statique": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+   "temps_reel": [
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts"
+   ],
+   "trajets_supprimes_par_ligne": {
+    "C5": 3,
+    "C6": 2,
+    "P18": 2,
+    "P81": 1
+   },
+   "arrets": 89,
+   "trajets_du_jour": 17722,
+   "departs": 245,
+   "trajets_temps_reel": 1252,
+   "departs_temps_reel": 116
+  },
+  "L": {
+   "nom": "liO",
+   "statique": "https://app.mecatran.com/utw/ws/gtfsfeed/static/lio",
+   "temps_reel": [
+    "https://lio.2cloud.app/api/gtfsrt/2.0/tripupdates/LIO65-6765-2617-7480/bin",
+    "https://lio.2cloud.app/api/gtfsrt/2.0/vehiclepositions/LIO65-6765-2617-7480/bin"
+   ],
+   "trajets_supprimes_par_ligne": {},
+   "arrets": 1443,
+   "trajets_du_jour": 5155,
+   "departs": 989,
+   "trajets_temps_reel": 117,
+   "departs_temps_reel": 447
+  }
+ },
+ "erreurs": [],
+ "cors": {
+  "transitous": [
+   200,
+   "*",
+   null
+  ],
+  "adresse": [
+   200,
+   "*",
+   null
+  ],
+  "open-meteo": [
+   200,
+   "*",
+   null
+  ],
+  "site-polis": [
+   200,
+   "*",
+   "Fri, 04 Dec 2026 05:53:38 GMT"
+  ],
+  "google-agenda": [
+   200,
+   null,
+   null
+  ],
+  "tisseo-rt-direct": [
+   200,
+   null,
+   null
+  ]
+ },
+ "zones": 2689,
+ "fichiers_departs": 2008
+}
+agenda : secrets absents, étape sautée
+2026-12-05T17:03:52Z success
