@@ -1,0 +1,115 @@
+{
+ "genere": 1797685606,
+ "reseaux": {
+  "T": {
+   "nom": "Tisséo",
+   "statique": "https://www.data.gouv.fr/api/1/datasets/r/64318177-f5b5-4144-a6be-2d0f22d26c77",
+   "temps_reel": [
+    "https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"
+   ],
+   "trajets_supprimes_par_ligne": {
+    "TELEO": 138,
+    "T1": 55,
+    "L4": 21,
+    "AERO": 21,
+    "66": 17,
+    "L14": 16,
+    "27": 14,
+    "45": 13,
+    "L8": 12,
+    "23": 12,
+    "29": 10,
+    "70": 10,
+    "15": 9,
+    "13": 8,
+    "39": 8
+   },
+   "arrets": 3897,
+   "trajets_du_jour": 23908,
+   "departs": 38439,
+   "trajets_temps_reel": 1169,
+   "departs_temps_reel": 17238
+  },
+  "S": {
+   "nom": "SNCF",
+   "statique": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+   "temps_reel": [
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts"
+   ],
+   "trajets_supprimes_par_ligne": {
+    "F41+": 4,
+    "560B": 3,
+    "T14": 3,
+    "L42": 2,
+    "560D": 2,
+    "L16": 2,
+    "L13": 2,
+    "L45": 2,
+    "D44": 2,
+    "F44": 2,
+    "K4": 1,
+    "D15": 1,
+    "L12": 1,
+    "D33": 1,
+    "C3": 1
+   },
+   "arrets": 79,
+   "trajets_du_jour": 17283,
+   "departs": 232,
+   "trajets_temps_reel": 1109,
+   "departs_temps_reel": 93
+  },
+  "L": {
+   "nom": "liO",
+   "statique": "https://app.mecatran.com/utw/ws/gtfsfeed/static/lio",
+   "temps_reel": [
+    "https://lio.2cloud.app/api/gtfsrt/2.0/tripupdates/LIO65-6765-2617-7480/bin",
+    "https://lio.2cloud.app/api/gtfsrt/2.0/vehiclepositions/LIO65-6765-2617-7480/bin"
+   ],
+   "trajets_supprimes_par_ligne": {},
+   "arrets": 1446,
+   "trajets_du_jour": 5406,
+   "departs": 1066,
+   "trajets_temps_reel": 87,
+   "departs_temps_reel": 273
+  }
+ },
+ "erreurs": [],
+ "cors": {
+  "transitous": [
+   200,
+   "*",
+   null
+  ],
+  "adresse": [
+   200,
+   "*",
+   null
+  ],
+  "open-meteo": [
+   200,
+   "*",
+   null
+  ],
+  "site-polis": [
+   200,
+   "*",
+   "Sun, 06 Dec 2026 00:26:36 GMT"
+  ],
+  "google-agenda": [
+   200,
+   null,
+   null
+  ],
+  "tisseo-rt-direct": [
+   200,
+   null,
+   null
+  ]
+ },
+ "zones": 2684,
+ "fichiers_departs": 1865
+}
+agenda : secrets absents, étape sautée
+2026-12-19T13:07:04Z success
