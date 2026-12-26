@@ -1,0 +1,13 @@
+136 offres (315 brutes) ; 12 remarques
+ · ryanair : 130 tarifs sur six fenêtres
+ · sncf, jeux de tarifs : tarifs-tgv-inoui-ouigo
+ · sncf tarifs-tgv-inoui-ouigo : 29 lignes depuis Toulouse, exemple {"transporteur": "TGV INOUI", "gare_origine": "TOULOUSE MATABIAU", "gare_origine_code_uic": "87611004", "gare_destination": "NIMES PONT DU GARD", "gare_destination_code_uic": "87703975", "classe": "2", "profil_tarifaire": "Tarif Elève - Etu
+ · travelpayouts : 9653 villes connues
+ · travelpayouts : 91 vols
+ · flux Voyages Pirates : 16 offres chiffrées
+ · flux Fly4free : 8 offres chiffrées
+ · wikidata, valeur P3134 pour Bordeaux : ['187079']
+ · wikidata : 21 villes sur 40 avec identifiant TripAdvisor, ex. (('Bordeaux', 'FR'), 'g187079')
+ · xotelo, exemple de liste : {"error": null, "result": {"total_count": 555, "limit": 30, "offset": 0, "list": [{"name": "Hotel Life Bordeaux Gare - BG", "key": "g187079-d232374", "accommodation_type": "Hotel", "url": "https://www.tripadvisor.com/Hotel_Review-g187079-d232374-Reviews-Hotel_Life_Bordeaux_Gare_BG-Bordeaux_Gironde_Nouvelle_Aquitaine.html", "review_summary": {"rating": 4.6, "count": 223}, "geo": {"latitude": 44.829
+ · xotelo, exemple de tarifs : {"pr": null, "q": {"error": null, "result": {"chk_in": "2027-01-08", "chk_out": "2027-01-10", "currency": "EUR", "rates": [{"code": "BookingCom", "name": "Booking.com", "rate": 70, "tax": null}, {"code": "Expedia", "name": "Expedia.com", "rate": 68, "tax": null}, {"code": "Splitty", "name": "Algotels", "rate": 57, "tax": null}, {"code": "HotelsCom2", "name": "Hotels.com", "rate": 68, "tax": null}, {"code": "Priceline", "name": "Priceline", "rate": 62, "tax": null}, {"code": "StayForLong", "name"
+ · xotelo : 17 séjours chiffrés sur 30 destinations datées
