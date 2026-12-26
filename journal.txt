@@ -1,0 +1,87 @@
+{
+ "genere": 1798323608,
+ "reseaux": {
+  "T": {
+   "nom": "Tisséo",
+   "statique": "https://www.data.gouv.fr/api/1/datasets/r/64318177-f5b5-4144-a6be-2d0f22d26c77",
+   "temps_reel": [
+    "https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"
+   ],
+   "trajets_supprimes_par_ligne": {},
+   "arrets": 3899,
+   "trajets_du_jour": 13137,
+   "departs": 9626,
+   "trajets_temps_reel": 214,
+   "departs_temps_reel": 4540
+  },
+  "S": {
+   "nom": "SNCF",
+   "statique": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+   "temps_reel": [
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+    "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts"
+   ],
+   "trajets_supprimes_par_ligne": {
+    "C13": 1,
+    "C17": 1,
+    "555C": 1
+   },
+   "arrets": 70,
+   "trajets_du_jour": 8973,
+   "departs": 11,
+   "trajets_temps_reel": 176,
+   "departs_temps_reel": 0
+  },
+  "L": {
+   "nom": "liO",
+   "statique": "https://app.mecatran.com/utw/ws/gtfsfeed/static/lio",
+   "temps_reel": [
+    "https://lio.2cloud.app/api/gtfsrt/2.0/tripupdates/LIO65-6765-2617-7480/bin",
+    "https://lio.2cloud.app/api/gtfsrt/2.0/vehiclepositions/LIO65-6765-2617-7480/bin"
+   ],
+   "trajets_supprimes_par_ligne": {},
+   "arrets": 1446,
+   "trajets_du_jour": 2029,
+   "departs": 0,
+   "trajets_temps_reel": 1,
+   "departs_temps_reel": 0
+  }
+ },
+ "erreurs": [],
+ "cors": {
+  "transitous": [
+   200,
+   "*",
+   null
+  ],
+  "adresse": [
+   200,
+   "*",
+   null
+  ],
+  "open-meteo": [
+   200,
+   "*",
+   null
+  ],
+  "site-polis": [
+   200,
+   "*",
+   "Sun, 06 Dec 2026 00:26:37 GMT"
+  ],
+  "google-agenda": [
+   200,
+   null,
+   null
+  ],
+  "tisseo-rt-direct": [
+   200,
+   null,
+   null
+  ]
+ },
+ "zones": 2688,
+ "fichiers_departs": 491
+}
+agenda : secrets absents, étape sautée
+2026-12-26T22:20:26Z success
