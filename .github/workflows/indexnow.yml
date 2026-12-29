@@ -1,11 +1,9 @@
 # Tells Bing, Yandex, Seznam, Naver (IndexNow) about every page of every site on mauktenieb.github.io, the alchemy site included.
-# Runs on each push here, every Monday, and by hand (Actions > IndexNow > Run workflow).
+# Runs on each push here and by hand (Actions > IndexNow > Run workflow).
 name: IndexNow
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 6 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
