@@ -86,8 +86,8 @@ function md(t,base){let h='',ul=0,tb=0;const end=()=>{if(ul)h+='</ul>';if(tb)h+=
   else if(l.trim()&&!l.startsWith('```'))h+='<p>'+inl(l)+'</p>'}
  end();return h}
 async function runs(open){try{
-  const r=await fetch('https://api.github.com/repos/'+R+'/contents/runs?ref=brow',{cache:'no-store'});if(!r.ok)return;
-  const d=(await r.json()).map(x=>x.name).sort().reverse();$('runs').textContent='';
+  const r=await fetch('https://api.github.com/repos/'+R+'/contents/runs?ref=brow',{cache:'no-store'}).then(x=>x.ok?x:fetch('https://raw.githubusercontent.com/'+R+'/brow/runs.json'));if(!r.ok)return;
+  const d=(await r.json()).map(x=>x.name||x).sort().reverse();$('runs').textContent='';
   d.forEach((n,i)=>{const b=document.createElement('button'),m=n.match(/^\d\d(\d\d)(\d\d)-(\d\d)(\d\d)\d\d-(.*)/);
    b.textContent=m?new Date(Date.UTC(2000+ +n.slice(0,2),m[1]-1,m[2],m[3],m[4])).toLocaleString([],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):n;
    b.setAttribute('aria-pressed','false');b.onclick=()=>show(n,b);$('runs').append(b);if(open&&!i)show(n,b)});return d[0]}catch(e){}}
