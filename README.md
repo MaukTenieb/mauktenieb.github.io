@@ -26,7 +26,7 @@ Code under MIT, method under CC BY 4.0, Korhogo material reserved (characters, n
 
 ## C7H5N3O6's Workshop
 
-The tools of the work: [method](https://github.com/MaukTenieb/method) (how Insert Koin and its repos get built, prose rules), [curators](https://github.com/MaukTenieb/curators), [Kabine](https://github.com/MaukTenieb/kabine), [StudioRhogo](https://github.com/MaukTenieb/studio), [Detour](https://github.com/MaukTenieb/detour), [RepoRhogo](https://github.com/MaukTenieb/reporhogo), [KorhoTube](https://github.com/MaukTenieb/korhotube), [KorhoName](https://github.com/MaukTenieb/Korhoname), [FaunaTor](https://github.com/MaukTenieb/faunator), [TorView](https://github.com/MaukTenieb/torview).
+The tools of the work: [method](https://github.com/MaukTenieb/method) (how Insert Koin and its repos get built, prose rules), [curators](https://github.com/MaukTenieb/curators), [Kabine](https://github.com/MaukTenieb/kabine), [StudioRhogo](https://github.com/MaukTenieb/studio), [Detour](https://github.com/MaukTenieb/detour), [RepoRhogo](https://github.com/MaukTenieb/reporhogo), [BrowRhogo](https://mauktenieb.github.io/browrhogo/) / [KorhoNet](https://mauktenieb.github.io/korhonet/) / [HivOnet](https://mauktenieb.github.io/hivonet/) / [NetRhogo](https://mauktenieb.github.io/netrhogo/) / [FaunaNet](https://mauktenieb.github.io/faunanet/), [KorhoTube](https://github.com/MaukTenieb/korhotube), [KorhoName](https://github.com/MaukTenieb/Korhoname), [FaunaTor](https://github.com/MaukTenieb/faunator), [TorView](https://github.com/MaukTenieb/torview).
 <!-- network:end -->
 
 [METHOD.md](METHOD.md) describes how Mauk Tenieb keeps Korhogo's public data consistent across platforms.
