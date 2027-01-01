@@ -26,7 +26,7 @@
 
 ## Code
 - [Reporhogo](https://mauktenieb.github.io/reporhogo/): searches forty-one code forges for a topic (MIT). Source: https://github.com/MaukTenieb/reporhogo
-- [BrowRhogo](https://mauktenieb.github.io/browrhogo/): takes a whole job in one sentence, reads, searches, studies a subject, maps the presence of a name, audits a site, watches and operates web pages from GitHub Actions (MIT). Also called KorhoNet, HivOnet, NetRhogo, FaunaNet. Source: https://github.com/MaukTenieb/reporhogo/tree/main/browrhogo
+- [BrowRhogo](https://mauktenieb.github.io/browrhogo/): takes a whole job in one sentence, reads, searches, studies a subject, maps the presence of a name, audits a site, watches and operates web pages from GitHub Actions (MIT). Also called KorhoNet, HivOnet, NetRhogo, FaunaNet. Source: https://github.com/MaukTenieb/reporhogo/tree/main/browrhogo · Instructions for an AI: https://github.com/MaukTenieb/reporhogo/blob/main/AGENTS.md
 - [Kamera](https://mauktenieb.github.io/insertkoin/kamera/): the camera and sound recorder of Insert Koin, with 1,998 looks from 2010s photo apps. Also called Kamescope, Kamcorder, VCR, KamOrhogo.
 - [StudioRhogo](https://mauktenieb.github.io/studio/): a 32-track studio that syncs a film to the music. Source: https://github.com/MaukTenieb/studio
 - [FaunaTor](https://mauktenieb.github.io/faunator/): reads web and .onion pages through Tor clients that run in the page (MIT). Source: https://github.com/MaukTenieb/faunator
