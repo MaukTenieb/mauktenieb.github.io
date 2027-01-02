@@ -1,0 +1,14 @@
+136 offres (311 brutes) ; 13 remarques
+ · ryanair : 134 tarifs sur six fenêtres
+ · sncf, jeux de tarifs : tarifs-tgv-inoui-ouigo
+ · sncf tarifs-tgv-inoui-ouigo : 29 lignes depuis Toulouse, exemple {"transporteur": "TGV INOUI", "gare_origine": "TOULOUSE MATABIAU", "gare_origine_code_uic": "87611004", "gare_destination": "NIMES PONT DU GARD", "gare_destination_code_uic": "87703975", "classe": "2", "profil_tarifaire": "Tarif Elève - Etu
+ · travelpayouts : 9653 villes connues
+ · travelpayouts : 82 vols
+ · flux Voyages Pirates : 13 offres chiffrées
+ · flux Fly4free : 12 offres chiffrées
+ · wikidata, valeur P3134 pour Bordeaux : ['187079']
+ · wikidata Orléans : TimeoutError: The read operation timed out
+ · wikidata : 19 villes sur 40 avec identifiant TripAdvisor, ex. (('Bordeaux', 'FR'), 'g187079')
+ · xotelo, exemple de liste : {"error": null, "result": {"total_count": 557, "limit": 30, "offset": 0, "list": [{"name": "Hilton Garden Inn Bordeaux Centre", "key": "g187079-d14504725", "accommodation_type": "Hotel", "url": "https://www.tripadvisor.com/Hotel_Review-g187079-d14504725-Reviews-Hilton_Garden_Inn_Bordeaux_Centre-Bordeaux_Gironde_Nouvelle_Aquitaine.html", "review_summary": {"rating": 4.1, "count": 730}, "geo": {"lat
+ · xotelo, exemple de tarifs : {"pr": null, "q": {"error": null, "result": {"chk_in": "2027-01-22", "chk_out": "2027-01-24", "currency": "EUR", "rates": [{"code": "HiltonEMEAGlobal", "name": "Hilton Garden Inn", "rate": 73, "tax": null}, {"code": "Expedia", "name": "Expedia.com", "rate": 73, "tax": null}, {"code": "StayForLong", "name": "StayForLong", "rate": 71, "tax": null}, {"code": "BookingCom", "name": "Booking.com", "rate": 73, "tax": null}, {"code": "HotelsCom2", "name": "Hotels.com", "rate": 73, "tax": null}, {"code":
+ · xotelo : 13 séjours chiffrés sur 30 destinations datées
